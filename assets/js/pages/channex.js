@@ -10,6 +10,14 @@ const money = (minor) => (minor == null ? '—' : (minor / 100).toFixed(2));
 const yn = (v) => (v === true ? 'Yes' : v === false ? 'No' : '—');
 const opts = (list, sel = '') => list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const range = (a, b) => (!b || a === b ? a : `${a} → ${b}`);
+const nightsCount = (a, b) => (!a ? 0 : Math.round((Date.parse(b || a) - Date.parse(a)) / 864e5) + 1);
+// Channex task IDs from the last saves on this device (for the certification form / support), newest first.
+const TASKS_KEY = (pid) => `channex_tasks_${pid}`;
+const loadTasks = (pid) => { try { return JSON.parse(localStorage.getItem(TASKS_KEY(pid)) || '[]'); } catch { return []; } };
+function saveTasks(pid, kind, ids, summary) {
+  const list = [{ at: new Date().toISOString(), kind, ids: ids || [], summary }, ...loadTasks(pid)].slice(0, 30);
+  localStorage.setItem(TASKS_KEY(pid), JSON.stringify(list));
+}
 
 async function fn(body) {
   const { data, error } = await sb.functions.invoke('channex', { body });
@@ -64,11 +72,11 @@ page('channex', async (ctx) => {
       ${planOptions.length ? `
       <div class="ns-card">
         <div class="ns-h3">Rates &amp; restrictions</div>
-        <div class="ns-muted" style="margin:4px 0 12px">Add one or more changes, then save them together: Channex receives them as one update with only the fields you set. Fields left as “No change” are not sent.</div>
+        <div class="ns-muted" style="margin:4px 0 12px">Add one or more changes, then save them together: Channex receives them as one update with only the fields you set. Fields left as “No change” are not sent. Leave “Last night” empty for a single night. Minimum stay applies to both arrival and stay-through.</div>
         <div class="cx-grid">
           <div class="ns-field"><label>Rate plan</label><select class="ns-input" id="r-plan">${opts(planOptions)}</select></div>
           <div class="ns-field"><label>From</label><input class="ns-input" type="date" id="r-from"></div>
-          <div class="ns-field"><label>To (optional)</label><input class="ns-input" type="date" id="r-to"></div>
+          <div class="ns-field"><label>Last night (optional)</label><input class="ns-input" type="date" id="r-to"><div class="ns-muted cx-nights" id="r-nights" style="font-size:12px;margin-top:4px"></div></div>
           <div class="ns-field"><label>Rate</label><input class="ns-input" type="number" min="0" step="0.01" id="r-rate" placeholder="no change"></div>
           <div class="ns-field"><label>Min stay</label><input class="ns-input" type="number" min="1" max="365" step="1" id="r-min" placeholder="no change"></div>
           <div class="ns-field"><label>Max stay</label><input class="ns-input" type="number" min="0" max="365" step="1" id="r-max" placeholder="no change"></div>
@@ -87,12 +95,18 @@ page('channex', async (ctx) => {
         <div class="cx-grid">
           <div class="ns-field"><label>Room</label><select class="ns-input" id="a-room">${opts(roomOptions)}</select></div>
           <div class="ns-field"><label>From</label><input class="ns-input" type="date" id="a-from"></div>
-          <div class="ns-field"><label>To (optional)</label><input class="ns-input" type="date" id="a-to"></div>
+          <div class="ns-field"><label>Last night (optional)</label><input class="ns-input" type="date" id="a-to"><div class="ns-muted cx-nights" id="a-nights" style="font-size:12px;margin-top:4px"></div></div>
           <div class="ns-field"><label>Rooms available</label><input class="ns-input" type="number" min="0" max="999" step="1" id="a-n"></div>
           <div><button type="button" class="ns-btn-ghost" id="a-add">Add to list</button></div>
         </div>
         <div id="a-list" style="margin-top:14px"></div>
       </div>` : ''}
+
+      <div class="ns-card">
+        <div class="ns-h3">Channex task IDs</div>
+        <div class="ns-muted" style="margin:4px 0 10px">Every save and full sync returns a task ID from Channex. The latest are listed here, newest first.</div>
+        <div id="cx-tasks"></div>
+      </div>
 
       <div class="ns-card">
         <div class="ns-h3">Bookings from Channex</div>
@@ -107,8 +121,24 @@ page('channex', async (ctx) => {
 
   const planTitle = (id) => cx.plans.find((p) => p.id === id)?.title || id;
   const roomTitle = (id) => cx.rooms.find((r) => r.id === id)?.title || id;
+  const planLabel = (id) => { const p = cx.plans.find((x) => x.id === id); return p ? `${p.room ? p.room + ' — ' : ''}${p.title}` : id; };
+
+  function drawTasks() {
+    const el = $('#cx-tasks'); if (!el) return;
+    const list = loadTasks(ctx.property_id);
+    el.innerHTML = list.length ? `<div style="overflow:auto"><table class="cx-table"><thead><tr><th>Sent</th><th>What</th><th>Task ID(s)</th></tr></thead><tbody>
+      ${list.map((t) => `<tr><td>${esc(fmtDayTime(t.at))}</td><td>${esc(t.kind)}<div class="ns-muted" style="font-size:12px">${esc(t.summary || '')}</div></td><td>${(t.ids || []).map((id) => `<code>${esc(id)}</code>`).join('<br>') || '—'}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="ns-muted">No task IDs yet.</div>';
+  }
+
+  // One row per plan / room and night range: adding the same plan + dates again replaces the earlier row.
+  function stage(list, row, key) {
+    const i = list.findIndex((x) => x[key] === row[key] && x.date_from === row.date_from && (x.date_to || x.date_from) === (row.date_to || row.date_from));
+    if (i >= 0) { list[i] = row; toast('Replaced the earlier change for the same dates.'); } else list.push(row);
+  }
 
   function drawLists() {
+    drawTasks();
     const rl = $('#r-list');
     if (rl) {
       rl.innerHTML = staged.rates.length ? `<div style="overflow:auto"><table class="cx-table"><thead><tr><th>Rate plan</th><th>Dates</th><th>Rate</th><th>Min</th><th>Max</th><th>Stop sell</th><th>CTA</th><th>CTD</th><th></th></tr></thead><tbody>
@@ -132,9 +162,14 @@ page('channex', async (ctx) => {
   async function send(action, rows, clear, btn) {
     btn.disabled = true;
     try {
-      await call({ action, rows });
+      const r = await call({ action, rows });
       clear();
-      toast('Sent to Channex ✓'); await draw();
+      saveTasks(ctx.property_id, action === 'restrictions' ? 'Rates & restrictions' : 'Availability', r.task_ids,
+        rows.map((x) => `${action === 'restrictions' ? planLabel(x.rate_plan_id) : roomTitle(x.room_type_id)} ${range(x.date_from, x.date_to)}`).join('; '));
+      (r.notes || []).forEach((n) => toast(n));
+      if (r.warnings?.length) toast(`Channex warning: ${r.warnings[0]}`, { error: true });
+      else toast(`Sent to Channex ✓ Task ${(r.task_ids || []).join(', ') || '—'}`);
+      await draw();
     } catch (e) { toast(e.message, { error: true }); btn.disabled = false; }
   }
 
@@ -162,8 +197,9 @@ page('channex', async (ctx) => {
     if (cached) {
       try {
         const data = JSON.parse(cached);
-        ['r_plan', 'r_from', 'r_to', 'r_rate', 'r_min', 'r_max', 'r_stop', 'r_cta', 'r_ctd', 'a_room', 'a_from', 'a_to', 'a_n'].forEach((id) => {
-          const el = $(`#${id}`);
+        // Only the chosen plan / room come back: old dates or values must never ride along into a new save.
+        ['r_plan', 'a_room'].forEach((id) => {
+          const el = $(`#${id.replace('_', '-')}`);
           if (el && data[id]) el.value = data[id];
         });
       } catch (e) { /* ignore */ }
@@ -183,13 +219,22 @@ page('channex', async (ctx) => {
     };
     $('#cx-bookings')?.addEventListener('click', (e) => busy(e.currentTarget, () => call({ action: 'pull' }), (r) => `${r.saved || 0} booking change(s) saved`));
     $('#cx-full')?.addEventListener('click', async (e) => {
-      if (!await confirmDialog('Full sync', 'Send the next 500 days of availability, rates, minimum stay and stop sell to Channex now? This also checks for new bookings.', { confirmLabel: 'Send everything' })) return;
-      busy(e.currentTarget, () => call({ action: 'sync' }), 'Everything sent to Channex ✓');
+      if (!await confirmDialog('Full sync', 'Send the next 500 days of availability (all rooms) and rates & restrictions (all rate plans) to Channex now? This is 2 updates. Use it when going live or to recover from an error — at most once a day.', { confirmLabel: 'Send everything' })) return;
+      busy(e.currentTarget, async () => {
+        const r = await call({ action: 'full_sync' });
+        saveTasks(ctx.property_id, 'Full sync', [...(r.task_ids?.availability || []), ...(r.task_ids?.restrictions || [])],
+          `availability ${r.availability_updates} range(s), rates & restrictions ${r.price_updates} range(s)`);
+        if (r.warnings?.length) toast(`Channex warning: ${r.warnings[0]}`, { error: true });
+        return r;
+      }, (r) => `Full sync sent ✓ ${[...(r.task_ids?.availability || []), ...(r.task_ids?.restrictions || [])].length} task(s)`);
     });
 
     const rInputs = ['#r-plan', '#r-from', '#r-to', '#r-rate', '#r-min', '#r-max', '#r-stop', '#r-cta', '#r-ctd'];
     const aInputs = ['#a-room', '#a-from', '#a-to', '#a-n'];
     rInputs.forEach((id) => $(id)?.addEventListener('change', cacheFormData));
+    const preview = (from, to, out) => { const el = $(out); if (!el) return; const n = nightsCount($(from).value, $(to).value); el.textContent = n > 0 ? `${n} night${n === 1 ? '' : 's'}` : ''; };
+    ['#r-from', '#r-to'].forEach((id) => $(id)?.addEventListener('change', () => preview('#r-from', '#r-to', '#r-nights')));
+    ['#a-from', '#a-to'].forEach((id) => $(id)?.addEventListener('change', () => preview('#a-from', '#a-to', '#a-nights')));
     aInputs.forEach((id) => $(id)?.addEventListener('change', cacheFormData));
 
     $('#r-add')?.addEventListener('click', () => {
@@ -198,10 +243,16 @@ page('channex', async (ctx) => {
       if (!row.rate_plan_id || !row.date_from) { toast('Choose a rate plan and a start date.', { error: true }); return; }
       if (to && to < row.date_from) { toast('The end date is before the start date.', { error: true }); return; }
       const num = (id, k, f = (x) => x) => { const v = $(id).value.trim(); if (v !== '') row[k] = f(Number(v)); };
-      num('#r-rate', 'rate_minor', (x) => Math.round(x * 100)); num('#r-min', 'min_stay'); num('#r-max', 'max_stay');
+      num('#r-rate', 'rate_minor', (x) => Math.round(x * 100)); num('#r-min', 'min_stay', Math.trunc); num('#r-max', 'max_stay', Math.trunc);
+      if (('min_stay' in row && !(row.min_stay >= 1)) || ('max_stay' in row && !(row.max_stay >= 0)) || ('rate_minor' in row && !(row.rate_minor > 0))) { toast('Check the rate, minimum and maximum stay.', { error: true }); return; }
       [['#r-stop', 'stop_sell'], ['#r-cta', 'cta'], ['#r-ctd', 'ctd']].forEach(([id, k]) => { const v = tri($(id).value); if (v !== undefined) row[k] = v; });
       if (!['rate_minor', 'min_stay', 'max_stay', 'stop_sell', 'cta', 'ctd'].some((k) => k in row)) { toast('Set at least one value to change.', { error: true }); return; }
-      staged.rates.push(row); drawLists();
+      if (row.date_to === row.date_from) delete row.date_to;
+      stage(staged.rates, row, 'rate_plan_id');
+      ['#r-from', '#r-to', '#r-rate', '#r-min', '#r-max'].forEach((id) => { $(id).value = ''; });
+      ['#r-stop', '#r-cta', '#r-ctd'].forEach((id) => { $(id).value = ''; });
+      $('#r-nights').textContent = '';
+      drawLists();
     });
     $('#a-add')?.addEventListener('click', () => {
       const row = { room_type_id: $('#a-room').value, date_from: $('#a-from').value };
@@ -211,7 +262,11 @@ page('channex', async (ctx) => {
       const n = $('#a-n').value.trim();
       if (n === '' || !Number.isInteger(Number(n)) || Number(n) < 0) { toast('Enter how many rooms are available (0 or more).', { error: true }); return; }
       row.availability = Number(n);
-      staged.avail.push(row); drawLists();
+      if (row.date_to === row.date_from) delete row.date_to;
+      stage(staged.avail, row, 'room_type_id');
+      ['#a-from', '#a-to', '#a-n'].forEach((id) => { $(id).value = ''; });
+      $('#a-nights').textContent = '';
+      drawLists();
     });
 
     $$('.cx-share-wa').forEach((btn) => btn.addEventListener('click', async (e) => {
