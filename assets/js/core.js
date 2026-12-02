@@ -192,14 +192,24 @@ async function cxAfter(fn, args, data, cx) {
   try {
     const booking_id = fn === 'create_booking' ? data?.id : args.p_booking;
     const call = sb.functions.invoke('channex', { body: { action: 'booking_changed', property_id: cx.property_id, booking_id, before: cx.before || null } });
-    const timeout = new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 8000));
+    const timeout = new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 25000));
     const res = await Promise.race([call, timeout]);
-    if (res?.timeout) return;                                                        // slow Channex: the booking is saved, the next sync catches up
+    // Delay the warning so the page's own "BK-xxx saved" / "Changes saved" toast (which replaces .ns-toast
+    // and is followed by a navigation/reload) doesn't swallow it. A 400 ms pause is enough for the next
+    // page to paint; we also stash the message so booking-detail can show it after the redirect.
+    const warn = (m, extra = {}) => {
+      try { sessionStorage.setItem('ns.cx.flash', m); } catch { /* ignore */ }
+      setTimeout(() => toast(m, { error: true, ms: 8000, ...extra }), 400);
+    };
+    if (res?.timeout) { warn("Booking saved, but Channex is still updating. Open OTA sync and tap Sync now if the dates don’t appear."); return; }
     const r = res?.data; const err = res?.error || r?.error;
     if (r?.skipped) { try { sessionStorage.setItem(CX_OFF(cx.property_id), String(Date.now())); } catch { /* ignore */ } return; }
     if (err) {
       let m = r?.error || err.message; try { const j = await err.context?.json?.(); if (j?.error) m = j.error; } catch { /* ignore */ }
-      toast(`Booking saved, but Channex wasn’t updated: ${m}`, { error: true, ms: 6000 }); return;
+      warn(`Booking saved, but Channex wasn’t updated: ${m}`); return;
+    }
+    if (r?.unmapped || (r?.ok && !r?.task_ids?.availability?.length)) {
+      warn(r?.warning || "Booking saved, but this bed isn’t linked to Channex yet. On OTA sync, tap Update rooms, then try again."); return;
     }
     if (r?.task_ids?.availability?.length) {
       try { const k = `channex_tasks_${cx.property_id}`; const list = JSON.parse(localStorage.getItem(k) || '[]');
@@ -1234,6 +1244,18 @@ export function toast(message, { error = false, ms = 3500 } = {}) {
   t.textContent = message;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), ms);
+}
+
+function showCxFlash() {
+  try {
+    const m = sessionStorage.getItem('ns.cx.flash'); if (!m) return;
+    sessionStorage.removeItem('ns.cx.flash');
+    setTimeout(() => toast(m, { error: true, ms: 8000 }), 600);
+  } catch { /* ignore */ }
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showCxFlash);
+  else showCxFlash();
 }
 
 /**
