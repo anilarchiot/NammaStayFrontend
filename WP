@@ -1,0 +1,8 @@
+Hi bro, found why the Full sync button on channex.html wasn't firing—in assets/js/pages/channex.js (lines 221–223), e.currentTarget becomes null after await confirmDialog(...), so busy(e.currentTarget, ...) crashes before full_sync runs.
+
+
+Can you please push this one-line fix to main?
+$('#cx-full')?.addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  if (!await confirmDialog('Full sync', 'Send the next 500 days of availability (all rooms) and rates & restrictions (all rate plans) to Channex now? This is 2 updates. Use it when going live or to recover from an error — at most once a day.', { confirmLabel: 'Send everything' })) return;
+  busy(btn, async () => {
