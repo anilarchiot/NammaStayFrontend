@@ -163,9 +163,49 @@ export async function loadPropertyCount() {
 }
 
 export async function rpc(fn, args = {}) {
+  const cx = CX_BOOKING_FNS.has(fn) ? await cxBefore(fn, args) : null;          // Channex: remember the nights this booking covers before the change
   const { data, error } = await sb.rpc(fn, args);
   if (error) throw new Error(friendly(error));
+  if (cx) await cxAfter(fn, args, data, cx);                                     // …then tell Channex right away (create / edit / cancel / delete)
   return data;
+}
+
+// ---------------------------------------------------------------- Channex: push booking changes to the channel manager immediately
+// A booking saved in the owner UI changes availability. The `channex` function re-sends ONE availability update for the nights the booking
+// covers now AND the nights it covered before (so moving a stay frees the old dates). Properties without Channex answer "skipped" and are
+// remembered for 10 minutes so they don't pay for the round trip. Never blocks or fails the booking: the booking is already saved.
+const CX_BOOKING_FNS = new Set(['create_booking', 'update_booking', 'booking_action', 'delete_booking']);
+const CX_ACTIONS = new Set(['cancel', 'no_show', 'check_out']);                  // the booking_action values that free nights
+const CX_OFF = (pid) => `ns.cx.off.${pid}`;
+const cxIsOff = (pid) => { try { return Date.now() - Number(sessionStorage.getItem(CX_OFF(pid)) || 0) < 600000; } catch { return false; } };
+async function cxBefore(fn, args) {
+  if (!LIVE && !window.NS_CX_TEST) return null;                                    // demo mode has no channel manager
+  try {
+    if (fn === 'create_booking') { const pid = args?.p?.property_id; return pid && !cxIsOff(pid) ? { property_id: pid } : null; }
+    if (fn === 'booking_action' && !CX_ACTIONS.has(args?.p_action)) return null;
+    const { data: rows } = await sb.from('bookings').select('id, property_id, bed_id, check_in_at, check_out_at').eq('id', args.p_booking).limit(1);
+    const data = rows?.[0];
+    return data && !cxIsOff(data.property_id) ? { property_id: data.property_id, before: { bed_id: data.bed_id, check_in_at: data.check_in_at, check_out_at: data.check_out_at } } : null;
+  } catch { return null; }
+}
+async function cxAfter(fn, args, data, cx) {
+  try {
+    const booking_id = fn === 'create_booking' ? data?.id : args.p_booking;
+    const call = sb.functions.invoke('channex', { body: { action: 'booking_changed', property_id: cx.property_id, booking_id, before: cx.before || null } });
+    const timeout = new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 8000));
+    const res = await Promise.race([call, timeout]);
+    if (res?.timeout) return;                                                        // slow Channex: the booking is saved, the next sync catches up
+    const r = res?.data; const err = res?.error || r?.error;
+    if (r?.skipped) { try { sessionStorage.setItem(CX_OFF(cx.property_id), String(Date.now())); } catch { /* ignore */ } return; }
+    if (err) {
+      let m = r?.error || err.message; try { const j = await err.context?.json?.(); if (j?.error) m = j.error; } catch { /* ignore */ }
+      toast(`Booking saved, but Channex wasn’t updated: ${m}`, { error: true, ms: 6000 }); return;
+    }
+    if (r?.task_ids?.availability?.length) {
+      try { const k = `channex_tasks_${cx.property_id}`; const list = JSON.parse(localStorage.getItem(k) || '[]');
+        localStorage.setItem(k, JSON.stringify([{ at: new Date().toISOString(), kind: 'Availability (booking)', ids: r.task_ids.availability, summary: `${r.availability_updates} range(s)` }, ...list].slice(0, 30))); } catch { /* ignore */ }
+    }
+  } catch { /* never break a saved booking */ }
 }
 export async function q(promise, { withCount = false } = {}) {
   const { data, error, count } = await promise;

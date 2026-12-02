@@ -36,7 +36,7 @@ page('ota', async (ctx) => {
   if (!await requireAddon(ctx, ADDON)) return;
   const canEdit = ctx.canManageRooms();
   const bl = { find: '', collapsed: new Set() };   // bed list search and collapsed rooms, kept across redraws
-  headerActions().innerHTML = '<button type="button" class="ns-btn ns-refresh-button" id="sync-now"><svg class="ns-refresh-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2v6h-6"></path><path d="M21 13a9 9 0 1 1-2.64-6.36L21 8"></path></svg><span>Sync now</span></button>';
+  headerActions().innerHTML = '<button type="button" class="ns-btn ns-refresh-button" id="sync-now"><svg class="ns-refresh-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2v6h-6"></path><path d="M21 13a9 9 0 1 1-2.64-6.36L21 8"></path></svg><span>Sync calendars</span></button>';
 
   async function draw() {
     const beds = await rpc('ota_overview', { p_property: ctx.property_id });
@@ -58,7 +58,7 @@ page('ota', async (ctx) => {
         <div class="ota-steps">
           <div><span>1</span><b>Export to the OTA</b><br>Copy a ${W.unit}’s TheNammaStay link and paste it in the OTA’s “import calendar”. Nights booked here close there.</div>
           <div><span>2</span><b>Import from the OTA</b><br>Copy the OTA’s calendar (export / iCal) link and add it below. Their bookings appear on your calendar as 🔗 blocks.</div>
-          <div><span>3</span><b>Automatic</b><br>TheNammaStay checks every 30 minutes, or tap <b>Sync now</b>. A clash with an existing booking sends you an alert.</div>
+          <div><span>3</span><b>Automatic</b><br>TheNammaStay checks every 30 minutes, or tap <b>Sync calendars</b>. A clash with an existing booking sends you an alert.</div>
         </div>
         <details class="ota-howto"><summary>Where to find the calendar links on each OTA</summary>
           ${HOWTO.map(([k, n, t]) => `<div class="ota-how"><span class="ota-dot" style="background:${OTA[k].color}"></span><div><b>${n}</b> — ${t}</div></div>`).join('')}
@@ -144,7 +144,7 @@ page('ota', async (ctx) => {
       toast(DEMO ? e.message : `${e.message} — check the ota-sync function is deployed (docs/GO-LIVE.md §35).`, { error: true });
     } finally {
       btn.disabled = false;
-      btn.querySelector('span').textContent = 'Sync now';
+      btn.querySelector('span').textContent = 'Sync calendars';
       btn.querySelector('svg').classList.remove('is-spinning');
       draw();
     }
@@ -163,6 +163,7 @@ async function cxCard(ctx) {
   const link = st.link; const owner = ctx.can('owner');
   const ago = (iso) => { if (!iso) return 'never'; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const mapped = st.maps.filter((m) => m.cx_room_type_id);
+  const lastTask = (() => { try { return JSON.parse(localStorage.getItem(`channex_tasks_${ctx.property_id}`) || '[]')[0] || null; } catch { return null; } })();
   const unmappedGroups = st.groups.filter((g) => !st.maps.some((m) => m.group_key === g.group_key && m.cx_room_type_id));
   const OTA_COL = { 'Booking.com': '#003580', BookingCom: '#003580', Airbnb: '#FF5A5F', Agoda: '#5C2D91', MakeMyTrip: '#E8352E', Goibibo: '#2276E3', Hostelworld: '#F25621', Expedia: '#1B2B5A', Yatra: '#D7262C' };
   host.innerHTML = `<div class="ns-card cx-card">
@@ -175,6 +176,7 @@ async function cxCard(ctx) {
         <details class="cx-adv"><summary>Already have a Channex property?</summary><div style="display:flex;gap:8px;margin-top:6px"><input class="ns-input" id="cx-existing" placeholder="Channex property ID" style="height:36px"><button type="button" class="ns-btn-ghost" id="cx-link" style="height:36px">Link it</button></div></details></div>`
     : `
       <div class="cx-stats"><span>Prices &amp; availability sent <b>${ago(link.last_push_at)}</b></span><span>Bookings checked <b>${ago(link.last_pull_at)}</b></span><span>${mapped.length} ${mapped.length === 1 ? 'room type' : 'room types'} linked</span></div>
+      ${lastTask ? `<div class="ns-muted" id="cx-last" style="font-size:12.5px">Last sent from this device: <b>${esc(lastTask.kind)}</b> · ${ago(lastTask.at)}${lastTask.ids?.length ? ` · task ${lastTask.ids.map((i) => `<code>${esc(String(i).slice(0, 8))}…</code>`).join(' ')}` : ''}</div>` : ''}
       ${link.last_error ? `<div class="cx-err">⚠ ${esc(link.last_error)}</div>` : ''}
       ${owner ? `<div class="ns-muted" style="font-size:12.5px">Channex property ID: <code>${esc(link.cx_property_id)}</code></div>` : ''}
       ${unmappedGroups.length ? `<div class="cx-err" style="background:#FFF7E8;border-color:#F3D9A6;color:#7A4F0F">${unmappedGroups.length} new ${unmappedGroups.length === 1 ? 'room/price group isn’t' : 'room/price groups aren’t'} on the channel manager yet — tap <b>Update rooms</b>.</div>` : ''}
@@ -230,10 +232,16 @@ async function cxCard(ctx) {
     button.disabled = true;
     button.querySelector('span').textContent = 'Syncing…';
     button.querySelector('svg').classList.add('is-spinning');
-    try { const r = await call({ action: 'sync' });
-      toast(`Synced — ${r.saved} OTA booking update${r.saved === 1 ? '' : 's'}, prices & availability sent.${r.problems?.length ? ' ⚠ ' + r.problems.length + ' need attention' : ''}`, { error: !!r.problems?.length }); cxCard(ctx); }
+    try {
+      const r = await call({ action: 'sync' });                                  // 2 Channex calls: availability + rates & restrictions
+      const ids = [...(r.task_ids?.availability || []), ...(r.task_ids?.restrictions || [])];
+      try { const k = `channex_tasks_${ctx.property_id}`; const list = JSON.parse(localStorage.getItem(k) || '[]');
+        localStorage.setItem(k, JSON.stringify([{ at: new Date().toISOString(), kind: 'Full sync (Sync now)', ids, summary: `availability ${r.availability_updates} range(s), rates & restrictions ${r.price_updates} range(s)` }, ...list].slice(0, 30))); } catch { /* ignore */ }
+      const warn = [...(r.warnings || []), ...(r.problems || [])];
+      toast(`Synced to Channex ✓ ${ids.length} update${ids.length === 1 ? '' : 's'} sent (availability + rates & restrictions)${r.saved ? `, ${r.saved} OTA booking update${r.saved === 1 ? '' : 's'}` : ''}.${warn.length ? ' ⚠ ' + warn[0] : ''}`, { error: !!warn.length, ms: 8000 });
+      await cxCard(ctx); }
     catch (err) {
-      toast(err.message, { error: true });
+      toast(`Sync failed: ${err.message}`, { error: true, ms: 8000 });
       button.disabled = false;
       button.querySelector('span').textContent = 'Sync now';
       button.querySelector('svg').classList.remove('is-spinning');
