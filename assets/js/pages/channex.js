@@ -219,8 +219,9 @@ page('channex', async (ctx) => {
     };
     $('#cx-bookings')?.addEventListener('click', (e) => busy(e.currentTarget, () => call({ action: 'pull' }), (r) => `${r.saved || 0} booking change(s) saved`));
     $('#cx-full')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       if (!await confirmDialog('Full sync', 'Send the next 500 days of availability (all rooms) and rates & restrictions (all rate plans) to Channex now? This is 2 updates. Use it when going live or to recover from an error — at most once a day.', { confirmLabel: 'Send everything' })) return;
-      busy(e.currentTarget, async () => {
+      busy(btn, async () => {
         const r = await call({ action: 'full_sync' });
         saveTasks(ctx.property_id, 'Full sync', [...(r.task_ids?.availability || []), ...(r.task_ids?.restrictions || [])],
           `availability ${r.availability_updates} range(s), rates & restrictions ${r.price_updates} range(s)`);
