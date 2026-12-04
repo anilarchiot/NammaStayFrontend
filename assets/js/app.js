@@ -1,3 +1,7 @@
+// Keep the app shell on the device so repeat visits open fast even on a slow connection.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
 // NammaStay — small shared behaviours (no framework needed)
 (function () {
   var sidebar = document.getElementById('ns-sidebar');

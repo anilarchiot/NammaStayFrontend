@@ -90,7 +90,7 @@ async function protect(dir) {
   const siteDirs = new Set(['assets']);
   for (const e of fs.readdirSync(root, { withFileTypes: true })) {
     if (e.isDirectory() && siteDirs.has(e.name)) { fs.mkdirSync(path.join(site, e.name)); copy(path.join(root, e.name), path.join(site, e.name)); }
-    else if (e.isFile() && /\.(html|png|txt|webmanifest)$|^(CNAME|_headers)$/.test(e.name)) fs.copyFileSync(path.join(root, e.name), path.join(site, e.name));
+    else if (e.isFile() && /\.(html|png|txt|webmanifest)$|^(CNAME|_headers|sw\.js)$/.test(e.name)) fs.copyFileSync(path.join(root, e.name), path.join(site, e.name));
   }
   const n1 = await protect(site);
 
