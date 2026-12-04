@@ -3,7 +3,7 @@
 // electricity & other charges, payments with receipts, WhatsApp reminders, notice, move-out settlement.
 import {
   W, page, rpc, content, headerActions, setSubtitle, headerSearch, esc, rupees, toPaise, fmtDay, ymd, addDays, avatar, pill, titleCase,
-  modal, confirmDialog, toast, field, options, countryOptions, ID_TYPES, METHOD_OPTIONS, idUploadFields, wireIdPreviews, uploadIdSides,
+  modal, confirmDialog, toast, field, options, countryOptions, ID_TYPES, METHOD_OPTIONS, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress,
   viewIdDocs, waNumber, SITE_URL, sb, $, $$,
 } from '../core.js';
 
@@ -413,6 +413,7 @@ page('tenants', async (ctx) => {
         ${field('Nationality', `<select class="ns-input" name="nationality">${countryOptions('India')}</select>`)}
         ${field('Proof of identity', `<select class="ns-input" name="id_type"><option value="">None</option>${options(ID_TYPES, 'aadhaar')}</select>`)}
         ${field('ID number', '<input class="ns-input" name="id_number" autocomplete="off">', 'Aadhaar: only the last 4 digits are kept.')}
+        ${addressFields()}
         <div style="grid-column:1/-1">${idUploadFields({ front: 'ID front (optional)', back: 'ID back (optional)' })}
           <div class="ns-help" style="margin-top:4px">Or skip — send them the registration link after move-in to fill it themselves.</div></div>
         <div style="grid-column:1/-1;font-size:12px;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:.04em;margin-top:6px">Bed & rent</div>
@@ -438,7 +439,7 @@ page('tenants', async (ctx) => {
         const rent = toPaise(v('rent')); if (!(rent > 0)) throw new Error('Enter the monthly rent.');
         const ids = await uploadIdSides(el, `${ctx.property_id}/staff`);
         const r = await rpc('pg_move_in', { p_property: ctx.property_id, p: {
-          guest: { full_name: v('full_name'), phone: v('phone'), nationality: v('nationality'), id_type: v('id_type'), id_number: v('id_number'), ...ids },
+          guest: { full_name: v('full_name'), phone: v('phone'), nationality: v('nationality'), id_type: v('id_type'), id_number: v('id_number'), ...readAddress(el), ...ids },
           bed_id: v('bed'), start_date: v('start'), move_out_on: v('move_out_on') || null, rent_paise: rent, food_paise: toPaise(v('food') || '0') || 0,
           deposit_paise: toPaise(v('deposit') || '0') || 0, deposit_paid_paise: toPaise(v('dep_paid') || '0') || 0,
           method: v('method'), reference: v('reference'), cycle: v('cycle'), notice_days: v('notice') || 30, note: v('note') } });

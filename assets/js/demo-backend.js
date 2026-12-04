@@ -849,6 +849,13 @@ function cleanPhone(p) {
   if (d.length === 12 && d.startsWith('91')) return '+' + d;
   return d;
 }
+function pickAddr(p, g = {}) {
+  const out = {};
+  for (const [k, max] of [['address', 300], ['city', 80], ['state', 80], ['pincode', 12]]) {
+    out[k] = k in p ? (String(p[k] || '').trim().slice(0, max) || null) : (g[k] ?? null);
+  }
+  return out;
+}
 function maskId(type, num) {
   if (!num || !String(num).trim()) return null;
   if (type === 'aadhaar') {
@@ -1125,7 +1132,7 @@ const RPC = {
       if (G.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(G.email)) fail('Please check the email address.');
       g = { id: uuid(), property_id: P, full_name: G.full_name.trim(), phone, email: G.email ? G.email.trim().toLowerCase() : null, dob: G.dob || null,
         nationality: G.nationality || null, id_type: G.id_type || null, id_number: maskId(G.id_type, G.id_number), id_doc_path: G.id_doc_path || null,
-        id_doc_back_path: G.id_doc_back_path || null,
+        id_doc_back_path: G.id_doc_back_path || null, ...pickAddr(G),
         notes: null, tags: [], consent_at: new Date().toISOString(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
       DB.guests.push(g);
     }
@@ -1396,7 +1403,7 @@ const RPC = {
     const g = guestOf(DB, b);
     Object.assign(g, { full_name: p.full_name.trim(), dob: p.dob, phone: cleanPhone(p.phone) || g.phone, email: p.email || g.email,
       nationality: p.nationality || g.nationality, id_type: p.id_type, id_number: maskId(p.id_type, p.id_number) || g.id_number,
-      id_doc_path: p.id_doc_path || g.id_doc_path, id_doc_back_path: p.id_doc_back_path || g.id_doc_back_path, consent_at: new Date().toISOString() });
+      id_doc_path: p.id_doc_path || g.id_doc_path, id_doc_back_path: p.id_doc_back_path || g.id_doc_back_path, consent_at: new Date().toISOString(), ...pickAddr(p, g) });
     b.self_checkin_at = new Date().toISOString(); b.self_checkin_count++;
     audit(b, 'self_checkin'); notify('Self check-in submitted', b.code, b.id);
     return { ok: true, code: b.code };
@@ -1555,7 +1562,7 @@ const RPC = {
     const old = g.id_doc_path; const oldBack = g.id_doc_back_path;
     Object.assign(g, { full_name: 'full_name' in p ? p.full_name.trim() : g.full_name, phone, email, dob,
       nationality: 'nationality' in p ? (String(p.nationality || '').trim() || null) : g.nationality, id_type: type, id_number: idNo,
-      id_doc_path: p.id_doc_path || g.id_doc_path, id_doc_back_path: p.id_doc_back_path || g.id_doc_back_path, notes: 'notes' in p ? (String(p.notes || '').trim() || null) : g.notes, updated_at: new Date().toISOString() });
+      id_doc_path: p.id_doc_path || g.id_doc_path, id_doc_back_path: p.id_doc_back_path || g.id_doc_back_path, notes: 'notes' in p ? (String(p.notes || '').trim() || null) : g.notes, ...pickAddr(p, g), updated_at: new Date().toISOString() });
     return { id: g.id, old_id_doc_path: g.id_doc_path !== old ? old : null, old_id_doc_back_path: g.id_doc_back_path !== oldBack ? oldBack : null };
   },
   // ---- admin panel ----
@@ -2025,7 +2032,7 @@ const RPC = {
     if (!(Number(p.rent_paise) > 0)) fail('Enter the monthly rent.');
     const G = p.guest || {}; if (!G.full_name || G.full_name.trim().length < 2) fail('Enter the tenant’s full name.');
     const g = { id: uuid(), property_id: P, full_name: G.full_name.trim(), phone: cleanPhone(G.phone), email: null, dob: null, nationality: G.nationality || null,
-      id_type: G.id_type || null, id_number: G.id_number ? maskId(G.id_type, G.id_number) : null, id_doc_path: G.id_doc_path || null, id_doc_back_path: G.id_doc_back_path || null,
+      id_type: G.id_type || null, id_number: G.id_number ? maskId(G.id_type, G.id_number) : null, id_doc_path: G.id_doc_path || null, id_doc_back_path: G.id_doc_back_path || null, ...pickAddr(G),
       notes: null, tags: [], consent_at: new Date().toISOString(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     const t = { id: uuid(), guest_id: g.id, bed_id: bed.id, booking_id: null, booking_ids: [], start_date: start, move_out_on: moveOut, notice_given_on: null, status: 'active',
       cycle: p.cycle || 'movein', rent_paise: Number(p.rent_paise), food_paise: Number(p.food_paise) || 0, deposit_paise: Number(p.deposit_paise) || 0,

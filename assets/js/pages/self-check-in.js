@@ -1,5 +1,5 @@
 // Public page — guests open it from the link in their confirmation email / WhatsApp.
-import { unitName, MARKETING_URL, langPicker, countryOptions, idUploadFields, wireIdPreviews, uploadIdSides, newId, DEMO, NOT_CONNECTED, sb, esc, fmtDay, fmtDate, field, options, ID_TYPES, compressImage, uploadIdDoc, reveal, param, uuidOk, ymd } from '../core.js';
+import { unitName, MARKETING_URL, langPicker, countryOptions, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress, newId, DEMO, NOT_CONNECTED, sb, esc, fmtDay, fmtDate, field, options, ID_TYPES, compressImage, uploadIdDoc, reveal, param, uuidOk, ymd } from '../core.js';
 
 init();
 
@@ -76,6 +76,7 @@ async function init() {
     ${field('Nationality', `<select class="ns-input" name="nationality" autocomplete="country-name">${countryOptions('', { placeholder: 'Choose your country…' })}</select>`)}
     ${field('Proof of identity', `<select class="ns-input" name="id_type"><option value="">Choose…</option>${options(ID_TYPES, '')}</select>`)}
     ${field('ID number', '<input class="ns-input" name="id_number" autocomplete="off">', 'For Aadhaar we keep only the last 4 digits.')}
+    ${addressFields()}
     ${idUploadFields({ front: 'Photo of your ID — front', back: 'Back side (Aadhaar / licence)' })}
     <div class="ns-help" style="margin-top:-6px">Passport: the photo page is enough. Foreign guests: add your visa page as the second photo.</div>
     <label style="display:flex;align-items:flex-start;gap:10px;font-size:12.5px;line-height:1.5">
@@ -101,6 +102,7 @@ async function init() {
       const { error: subErr } = await sb.rpc('selfcheckin_submit', { p_token: token, p: {
         full_name: v('full_name').value.trim(), dob: v('dob').value, phone: v('phone').value, email: v('email').value,
         nationality: v('nationality').value, id_type: v('id_type').value, id_number: v('id_number').value,
+        ...readAddress(body),
         id_doc_path: ids.id_doc_path || null, id_doc_back_path: ids.id_doc_back_path || null, consent: true } });
       if (subErr) return fail(subErr.message);
       step(3, 'All set');

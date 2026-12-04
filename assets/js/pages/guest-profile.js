@@ -1,5 +1,5 @@
 import { unitName, W, openInvoice, countryOptions, downloadCsv, ymd, deleteGuestDialog, deleteBookingDialog, modal, field, options, ID_TYPES, compressImage, uploadIdDoc, newId, page, rpc, q, sb, confirmDialog, content, setSubtitle, headerActions, headerSearch, esc, rupees, fmtDate, fmtDay, avatar, statusPill, titleCase,
-  toast, viewIdDocs, idUploadFields, wireIdPreviews, uploadIdSides, param, uuidOk, $ } from '../core.js';
+  toast, viewIdDocs, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress, param, uuidOk, $ } from '../core.js';
 import { pgGuestProfile, exportTenantProfiles } from './guest-profile-pg.js';   // PG / co-living only
 
 page('guests', async (ctx) => {
@@ -36,6 +36,7 @@ page('guests', async (ctx) => {
         ${row('Date of birth', g.dob ? fmtDate(g.dob + 'T12:00:00+05:30') : '—')}
         ${row('ID type', g.id_type ? esc(titleCase(g.id_type)) : '—')}
         ${row('ID number', esc(g.id_number || '—'))}
+        ${row('Address', esc([g.address, g.city, g.state, g.pincode].filter(Boolean).join(', ') || '—'))}
         ${g.id_doc_path || g.id_doc_back_path ? `<button type="button" class="ns-btn-ghost" id="view-id" style="width:100%;margin-top:8px">View ID${g.id_doc_path && g.id_doc_back_path ? ' (front & back)' : ''}</button>` : '<div class="ns-muted" style="margin-top:6px">No ID photo on file.</div>'}
       </div>
       <div class="ns-card"><div class="ns-h3" style="margin-bottom:8px">Lifetime</div>
@@ -130,6 +131,7 @@ function editGuest(ctx, g) {
         ${field('Nationality', `<select class="ns-input" name="nationality">${countryOptions(g.nationality || '')}</select>`)}
         ${field('Proof of identity', `<select class="ns-input" name="id_type"><option value="">None</option>${options(ID_TYPES, g.id_type || '')}</select>`)}
         ${field('ID number', `<input class="ns-input" name="id_number" autocomplete="off" value="${esc(g.id_number || '')}">`, 'Aadhaar: only the last 4 digits are kept.')}
+        ${addressFields(g)}
         <div style="grid-column:1/-1">${idUploadFields({ front: g.id_doc_path ? 'ID front — replace (optional)' : 'ID front (optional)',
           back: g.id_doc_back_path ? 'ID back — replace (optional)' : 'ID back (optional)', hasFront: !!g.id_doc_path, hasBack: !!g.id_doc_back_path })}
           <div class="ns-help" style="margin-top:6px">${g.id_doc_path || g.id_doc_back_path ? 'An old photo is deleted when you replace it.' : 'Compressed before upload.'}</div></div>
@@ -139,7 +141,7 @@ function editGuest(ctx, g) {
       const v = (n) => el.querySelector(`[name=${n}]`).value.trim();
       if (v('full_name').length < 2) throw new Error('Please enter the guest’s full name.');
       const p = { full_name: v('full_name'), phone: v('phone'), email: v('email'), dob: v('dob'), nationality: v('nationality'),
-        id_type: v('id_type'), id_number: v('id_number'), notes: v('notes') };
+        id_type: v('id_type'), id_number: v('id_number'), notes: v('notes'), ...readAddress(el) };
       Object.assign(p, await uploadIdSides(el, `${ctx.property_id}/staff`));
       const r = await rpc('update_guest', { p_guest: g.id, p });
       const old = [r.old_id_doc_path, r.old_id_doc_back_path].filter(Boolean);

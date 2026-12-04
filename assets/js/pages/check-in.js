@@ -1,4 +1,4 @@
-import { hostExtras, isResort, isHomestay, unitName, guestFace, newId, countryOptions, statusPill, fmtDayTime, fmtDay, headerActions, headerSearch, setSubtitle, confirmDialog, sendBookingWhatsApp, W, roomsMode, guestsText, idUploadFields, wireIdPreviews, uploadIdSides,
+import { hostExtras, isResort, isHomestay, unitName, guestFace, newId, countryOptions, statusPill, fmtDayTime, fmtDay, headerActions, headerSearch, setSubtitle, confirmDialog, sendBookingWhatsApp, W, roomsMode, guestsText, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress,
   page, rpc, q, sb, $, esc, rupees, toPaise, ymd, addDays, daysBetween, fromInputDT, field, options,
   ID_TYPES, SOURCES, METHOD_OPTIONS, toast, compressImage, uploadIdDoc, param, uuidOk, debounce, content, onPageLeave,
 } from '../core.js';
@@ -47,6 +47,7 @@ page('checkin', async (ctx) => {
           ${field('Nationality', `<select class="ns-input" name="nationality">${countryOptions('India')}</select>`)}
           ${field('Proof of identity', `<select class="ns-input" name="id_type"><option value="">Select…</option>${options(ID_TYPES, 'aadhaar')}</select>`)}
           ${field('ID document number', '<input class="ns-input" name="id_number" autocomplete="off" placeholder="e.g. XXXX XXXX 4821">', 'Aadhaar: only the last 4 digits are stored.')}
+          ${addressFields()}
           <div style="grid-column:1/3">${idUploadFields({ front: 'ID photo — front (optional)', back: 'ID photo — back (optional)' })}
             <div class="ns-help" style="margin-top:6px" id="id-help">Compressed before upload. Deleted automatically after the retention period in Settings.</div></div>
         </div>
@@ -223,7 +224,7 @@ page('checkin', async (ctx) => {
 
   // ---- existing guest: live suggestions while typing name or phone, autofill on tap
   const offers = await q(sb.from('properties').select('offers').eq('id', ctx.property_id).limit(1)).then((r) => r[0]?.offers || null).catch(() => null);
-  const GF = ['full_name', 'phone', 'email', 'dob', 'nationality', 'id_type', 'id_number'];
+  const GF = ['full_name', 'phone', 'email', 'dob', 'nationality', 'id_type', 'id_number', 'address', 'city', 'state', 'pincode'];
   const list = $('#gs-list'); let lastQ = '';
   const hideList = () => { list.hidden = true; list.innerHTML = ''; };
   async function suggest(src) {
@@ -247,6 +248,7 @@ page('checkin', async (ctx) => {
     f('full_name').value = g.full_name || ''; f('phone').value = g.phone || ''; f('email').value = g.email || '';
     f('dob').value = g.dob || ''; f('nationality').innerHTML = countryOptions(g.nationality || ''); f('nationality').dispatchEvent(new Event('change')); f('id_type').value = g.id_type || '';
     f('id_number').value = g.id_number || '';
+    ['address', 'city', 'state', 'pincode'].forEach((n) => { f(n).value = g[n] || ''; });
     GF.forEach((n) => { f(n).readOnly = true; f(n).classList.add('is-filled'); if (f(n).tagName === 'SELECT') f(n).disabled = true; });
     const stays = prof ? prof.stays.filter((x) => ['checked_in', 'checked_out'].includes(x.status)).length : 0;
     let pct = 0;
@@ -320,7 +322,7 @@ page('checkin', async (ctx) => {
           guest: guestId ? null : {
             full_name: f('full_name').value.trim(), phone: f('phone').value, email: f('email').value.trim() || null,
             dob: f('dob').value, nationality: f('nationality').value, id_type: f('id_type').value,
-            id_number: f('id_number').value, id_doc_path: ids.id_doc_path || null, id_doc_back_path: ids.id_doc_back_path || null,
+            id_number: f('id_number').value, ...readAddress(document.querySelector('.ns-content')), id_doc_path: ids.id_doc_path || null, id_doc_back_path: ids.id_doc_back_path || null,
           },
           bed_id: r.unit.id, visitors: r.adults, children: r.children,
           check_in_at: fromInputDT(f('check_in_at').value),
