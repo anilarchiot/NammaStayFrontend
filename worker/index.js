@@ -12,9 +12,9 @@ export default {
     if (origin && origin !== url.origin) return new Response('Forbidden', { status: 403 });
 
     const path = url.pathname.slice(4);
-    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY || !ALLOWED.some((p) => path.startsWith(p))) {
-      return new Response('Not found', { status: 404 });
-    }
+    const json = (status, msg) => new Response(JSON.stringify({ code: status, error_code: 'proxy_error', msg, message: msg }), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json(503, 'Sign-in is temporarily unavailable: the server is missing its database key. Please contact support.');
+    if (!ALLOWED.some((p) => path.startsWith(p))) return json(404, 'Not found');
 
     const headers = new Headers(request.headers);
     ['cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'x-forwarded-for', 'x-real-ip'].forEach((h) => headers.delete(h));
