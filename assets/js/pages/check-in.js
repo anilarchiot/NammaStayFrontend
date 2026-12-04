@@ -33,9 +33,9 @@ page('checkin', async (ctx) => {
     <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
       <div class="ns-card" style="display:flex;flex-direction:column;gap:16px">
         <div class="ns-h3">Guest details</div>
-        ${draftEnabled ? `<div class="ns-help" id="draft-status" role="status">${esc(draftError || (draft ? 'Unfinished booking restored from your account.' : 'Guest and stay details are saved to your account as a draft.'))}</div>
+        ${draftEnabled ? `<div hidden><div class="ns-help" id="draft-status" role="status">${esc(draftError || (draft ? 'Unfinished booking restored from your account.' : 'Guest and stay details are saved to your account as a draft.'))}</div>
           <div class="ns-help">Drafts sync to your account on other devices. ID numbers and photos, payment details, notes and other guests are not saved in the draft.</div>
-          <button type="button" class="ns-btn-ghost" id="discard-draft" style="align-self:flex-start">Discard saved draft</button>` : ''}
+          <button type="button" class="ns-btn-ghost" id="discard-draft" style="align-self:flex-start">Discard saved draft</button></div>` : ''}
         <div id="returning" hidden></div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
