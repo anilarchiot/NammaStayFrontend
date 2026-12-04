@@ -5,6 +5,7 @@
   var nav = sidebar && sidebar.querySelector('.ns-nav');
   if (!nav) return;
   var file = location.pathname.split('/').pop() || 'index.html';
+  if (file === 'booking-detail.html') file = 'bookings.html';   // a booking belongs under Bookings
 
   // Green highlight on the link for this page, wherever it sits (menu or footer, e.g. Settings).
   function markActive() {
