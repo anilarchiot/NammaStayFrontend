@@ -1851,69 +1851,11 @@ export function readAddress(root) {
   const v = (n) => (root.querySelector(`[name="${n}"]`)?.value || '').trim() || null;
   return { address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode') };
 }
-/** Live camera (phone or webcam) → captures a photo into the file input, which then triggers the details reader */
-async function openScanner(inps) {
-  const inp0 = inps[0]; let step = 0;
-  if (!navigator.mediaDevices?.getUserMedia) { toast('This browser can’t open the camera here. Choose a photo instead.', { error: true }); inp0.click(); return; }
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(14,27,61,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
-  const FIRST = 'Hold the ID flat inside the frame, in good light, then tap Capture';
-  ov.innerHTML = `<div data-msg style="color:#fff;font-weight:var(--fw-strong,700);font-size:var(--fs-body,15px);text-align:center">${FIRST}</div>
-    <div style="position:relative;width:min(560px,100%)"><video playsinline muted autoplay style="width:100%;max-height:60vh;background:#000;border-radius:12px;object-fit:contain"></video>
-      <div style="position:absolute;inset:10% 6%;border:2px dashed rgba(255,255,255,.85);border-radius:10px;pointer-events:none"></div></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-      <button type="button" class="ns-btn" data-cap>Capture</button>
-      <button type="button" class="ns-btn-ghost" data-flip hidden style="background:#fff">Switch camera</button>
-      <button type="button" class="ns-btn-ghost" data-x style="background:#fff">Cancel</button></div>`;
-  document.body.appendChild(ov);
-  const video = ov.querySelector('video'); let stream = null; let facing = 'environment';
-  const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; };
-  const close = () => { stop(); ov.remove(); };
-  const start = async () => {
-    stop();
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    video.srcObject = stream; await video.play().catch(() => {});
-  };
-  try {
-    await start();
-    const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
-    if (cams.length > 1) ov.querySelector('[data-flip]').hidden = false;
-  } catch (e) {
-    close();
-    toast(e?.name === 'NotAllowedError' ? 'Camera permission is blocked. Allow it in the browser, or choose a photo instead.' : 'No camera found. Choose a photo instead.', { error: true });
-    inp0.click(); return;
-  }
-  ov.querySelector('[data-x]').onclick = close;
-  ov.querySelector('[data-flip]').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; start().catch(() => {}); };
-  ov.querySelector('[data-cap]').onclick = async () => {
-    if (!video.videoWidth) return;
-    const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
-    c.getContext('2d').drawImage(video, 0, 0);
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-    const dt = new DataTransfer(); dt.items.add(new File([blob], 'id-scan.jpg', { type: 'image/jpeg' }));
-    const inp = inps[step]; inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
-    step += 1;
-    if (step >= inps.length) { close(); return; }
-    ov.querySelector('[data-msg]').textContent = 'Front captured ✓ Now turn the ID over and tap Capture for the back. Passport? Tap Done.';
-    ov.querySelector('[data-cap]').textContent = 'Capture back';
-    ov.querySelector('[data-x]').textContent = 'Done';
-  };
-}
-/** One button at the top of the form: scans the front, then the back, and fills the details below */
-export function idScanBar() {
-  return `<div class="ns-scan-bar" style="grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed #E2DAC4;border-radius:12px;background:#FFFDF6">
-    <button type="button" class="ns-btn" data-scan-all style="width:100%">📷 Scan ID with camera</button>
-    <details class="ns-help"><summary style="cursor:pointer;font-weight:var(--fw-strong,700)">How does camera scan work?</summary>
-      <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6"><li>Tap the button and allow camera access (phones and laptop webcams).</li>
-        <li>Hold the ID flat in the frame, in good light with no glare, then tap <b>Capture</b>.</li>
-        <li>Then scan the back (Aadhaar or licence). For a passport, the photo page is enough.</li>
-        <li>Name, date of birth, ID number and address fill in automatically. Please check them before saving.</li></ol></details></div>`;
-}
 /** Two file inputs (front / back) with a small preview each */
 export function idUploadFields({ front = 'ID photo — front', back = 'ID photo — back (not needed for passports)', hasFront = false, hasBack = false } = {}) {
   const one = (name, label, has) => `<div class="ns-field"><label>${esc(label)}</label>
-    <label class="ns-id-drop"><input type="file" name="${name}" accept="image/*,application/pdf" capture="environment">
-      <img alt="" hidden><span>${has ? 'Replace photo' : 'Take or choose a photo'}</span></label></div>`;
+    <label class="ns-id-drop"><input type="file" name="${name}" accept="image/*,application/pdf">
+      <img alt="" hidden><span>${has ? 'Replace file' : 'Upload photo or PDF — details fill in automatically'}</span></label></div>`;
   return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="ns-id-upload">${one('id_file', front, hasFront)}${one('id_file_back', back, hasBack)}</div>`;
 }
 // ---- Read an ID photo (in the browser, nothing leaves the device) and pull out the details
@@ -1923,6 +1865,30 @@ async function ocrImage(file) {
   ocrWorker = ocrWorker || await createWorker('eng');
   const { data } = await ocrWorker.recognize(file);
   return data.text || '';
+}
+// PDFs: use the embedded text when there is any, otherwise render each page and read it like a photo
+async function readDocument(file) {
+  if (file.type !== 'application/pdf') return ocrImage(file);
+  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const pdfjs = await import(base + 'pdf.min.mjs');
+  const src = await (await fetch(base + 'pdf.worker.min.mjs')).text();
+  pdfjs.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  let out = '';
+  for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    let text = ''; let lastY = null;
+    for (const it of tc.items) { if (lastY !== null && Math.abs(it.transform[5] - lastY) > 2) text += '\n'; else if (text) text += ' '; text += it.str; lastY = it.transform[5]; }
+    if (text.replace(/\s/g, '').length < 30) {
+      const vp = page.getViewport({ scale: 2 });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      text = await ocrImage(await new Promise((r) => c.toBlob(r, 'image/png')));
+    }
+    out += text + '\n';
+  }
+  return out;
 }
 const INDIAN_STATES = ['Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Puducherry', 'Chandigarh'];
 const NAME_STOP = /government|india|republic|income|tax|department|permanent|account|number|card|licen[cs]e|transport|election|commission|identity|authority|unique|signature|father|mother|husband|date|birth|dob|male|female|address|valid|issued|passport|nationality|surname|given/i;
@@ -2034,28 +2000,24 @@ function applyIdDetails(scope, d) {
   return filled;
 }
 export function wireIdPreviews(root) {
-  root.querySelectorAll('[data-scan-all]').forEach((b) => b.addEventListener('click', () => {
-    const scope = b.closest('form, .ns-modal') || root;
-    const ins = ['id_file', 'id_file_back'].map((n) => scope.querySelector(`[name="${n}"]`)).filter(Boolean);
-    if (ins.length) openScanner(ins);
-  }));
+
   root.querySelectorAll('.ns-id-drop input[type=file]').forEach((inp) => inp.addEventListener('change', async () => {
     const f = inp.files[0]; const img = inp.parentElement.querySelector('img'); const span = inp.parentElement.querySelector('span');
     if (!f) { img.hidden = true; return; }
     if (/^image\//.test(f.type)) { img.src = URL.createObjectURL(f); img.hidden = false; } else img.hidden = true;
     span.textContent = f.name.length > 28 ? f.name.slice(0, 25) + '…' : f.name;
-    if (!/^image\//.test(f.type)) return;
-    // Fill the form from the photo (front and back are both read; blank fields only)
+    if (!/^image\//.test(f.type) && f.type !== 'application/pdf') return;
+    // Fill the form from the document (front and back are both read; blank fields only)
     const scope = inp.closest('form') || inp.closest('.ns-modal') || root;
     const note = inp.closest('.ns-id-drop').parentElement;
     let status = note.querySelector('.ns-ocr-status');
     if (!status) { status = document.createElement('div'); status.className = 'ns-help ns-ocr-status'; note.appendChild(status); }
-    status.textContent = 'Reading details from the photo…';
+    status.textContent = 'Reading details from the document…';
     try {
-      const d = parseIdText(await ocrImage(f));
+      const d = parseIdText(await readDocument(f));
       const filled = applyIdDetails(scope, d);
-      status.textContent = filled.length ? `Filled ${filled.length} field${filled.length > 1 ? 's' : ''} from the photo. Please check them.` : 'Couldn’t read details from this photo. Please type them in.';
-    } catch { status.textContent = 'Couldn’t read this photo automatically. Please type the details in.'; }
+      status.textContent = filled.length ? `Filled ${filled.length} field${filled.length > 1 ? 's' : ''} from the document. Please check them.` : 'Couldn’t read details from this document. Please type them in.';
+    } catch { status.textContent = 'Couldn’t read this document automatically. Please type the details in.'; }
   }));
 }
 /** Upload whichever sides were chosen. Returns { id_doc_path?, id_doc_back_path? } */

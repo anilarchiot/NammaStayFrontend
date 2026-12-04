@@ -1,4 +1,4 @@
-import { hostExtras, isResort, isHomestay, unitName, guestFace, newId, countryOptions, statusPill, fmtDayTime, fmtDay, headerActions, headerSearch, setSubtitle, confirmDialog, sendBookingWhatsApp, W, roomsMode, guestsText, idUploadFields, idScanBar, wireIdPreviews, uploadIdSides, addressFields, readAddress,
+import { hostExtras, isResort, isHomestay, unitName, guestFace, newId, countryOptions, statusPill, fmtDayTime, fmtDay, headerActions, headerSearch, setSubtitle, confirmDialog, sendBookingWhatsApp, W, roomsMode, guestsText, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress,
   page, rpc, q, sb, $, esc, rupees, toPaise, ymd, addDays, daysBetween, fromInputDT, field, options,
   ID_TYPES, SOURCES, METHOD_OPTIONS, toast, compressImage, uploadIdDoc, param, uuidOk, debounce, content, onPageLeave,
 } from '../core.js';
@@ -39,7 +39,6 @@ page('checkin', async (ctx) => {
         <div id="returning" hidden></div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          ${idScanBar()}
           ${field('Full name *', `<input class="ns-input" name="full_name" autocomplete="off" placeholder="e.g. Rahul Kannan" value="">`)}
           ${field('Phone number', `<input class="ns-input" name="phone" type="tel" autocomplete="off" placeholder="+91 98400 12233" value="">`)}
           <div class="gs-wrap" id="gs-wrap" style="grid-column:1/-1"><div class="gs-list" id="gs-list" hidden role="listbox" aria-label="Matching guests"></div></div>

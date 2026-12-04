@@ -1,5 +1,5 @@
 // Public page — guests open it from the link in their confirmation email / WhatsApp.
-import { unitName, MARKETING_URL, langPicker, countryOptions, idUploadFields, idScanBar, wireIdPreviews, uploadIdSides, addressFields, readAddress, newId, DEMO, NOT_CONNECTED, sb, esc, fmtDay, fmtDate, field, options, ID_TYPES, compressImage, uploadIdDoc, reveal, param, uuidOk, ymd } from '../core.js';
+import { unitName, MARKETING_URL, langPicker, countryOptions, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress, newId, DEMO, NOT_CONNECTED, sb, esc, fmtDay, fmtDate, field, options, ID_TYPES, compressImage, uploadIdDoc, reveal, param, uuidOk, ymd } from '../core.js';
 
 init();
 
@@ -69,7 +69,6 @@ async function init() {
       <div style="font-size:12px;color:#6B7280">${esc(unitName(b.room, b.bed))}</div>
       <div style="font-size:12px;color:#6B7280">${pgi.tenant ? `${pgi.moved_in ? 'Living here since' : 'Moving in'} ${fmtDate(pgi.start_date + 'T12:00:00+05:30')}`
         : `${fmtDay(b.check_in_at)} – ${fmtDate(b.check_out_at)} · ${b.nights} night${b.nights > 1 ? 's' : ''}`}</div></div>
-    ${idScanBar()}
     ${field('Full name (as on your ID)', `<input class="ns-input" name="full_name" autocomplete="name" value="${esc(b.full_name)}">`)}
     ${field('Date of birth', `<input class="ns-input" name="dob" type="date" max="${ymd()}" autocomplete="bday">`)}
     ${field('Phone', '<input class="ns-input" name="phone" type="tel" autocomplete="tel" placeholder="+91 98400 12233">')}

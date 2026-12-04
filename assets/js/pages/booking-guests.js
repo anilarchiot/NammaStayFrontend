@@ -4,7 +4,7 @@
 // Self-contained: if the database update isn't installed yet, the card simply doesn't show.
 import {
   rpc, sb, esc, toast, modal, confirmDialog, field, options, countryOptions, ID_TYPES, avatar, titleCase,
-  idUploadFields, idScanBar, wireIdPreviews, uploadIdSides, viewIdDocs, roomsMode,
+  idUploadFields, wireIdPreviews, uploadIdSides, viewIdDocs, roomsMode,
 } from '../core.js';
 
 const GENDERS = [['female', 'Female'], ['male', 'Male'], ['other', 'Other']];
@@ -73,7 +73,6 @@ export async function mountBookingGuests({ ctx, booking, anchor }) {
     modal({
       title: g ? `Edit ${x.full_name}` : 'Add a guest to this booking', width: 600,
       body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-          ${idScanBar()}
           <div style="grid-column:1/-1">${field('Full name *', `<input class="ns-input" name="full_name" maxlength="120" value="${esc(x.full_name || '')}" placeholder="As on the ID">`)}</div>
           ${field('Phone', `<input class="ns-input" name="phone" type="tel" value="${esc(x.phone || '')}" placeholder="Optional">`)}
           ${field('Relation to main guest', `<input class="ns-input" name="relation" maxlength="40" value="${esc(x.relation || '')}" placeholder="e.g. Spouse, Friend, Child">`)}
