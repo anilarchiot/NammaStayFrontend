@@ -1852,11 +1852,13 @@ export function readAddress(root) {
   return { address: v('address'), city: v('city'), state: v('state'), pincode: v('pincode') };
 }
 /** Live camera (phone or webcam) → captures a photo into the file input, which then triggers the details reader */
-async function openScanner(inp) {
-  if (!navigator.mediaDevices?.getUserMedia) { toast('This browser can’t open the camera here. Choose a photo instead.', { error: true }); inp.click(); return; }
+async function openScanner(inps) {
+  const inp0 = inps[0]; let step = 0;
+  if (!navigator.mediaDevices?.getUserMedia) { toast('This browser can’t open the camera here. Choose a photo instead.', { error: true }); inp0.click(); return; }
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(14,27,61,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
-  ov.innerHTML = `<div style="color:#fff;font-weight:var(--fw-strong,700);font-size:var(--fs-body,15px);text-align:center">Hold the ID flat inside the frame, in good light, then tap Capture</div>
+  const FIRST = 'Hold the ID flat inside the frame, in good light, then tap Capture';
+  ov.innerHTML = `<div data-msg style="color:#fff;font-weight:var(--fw-strong,700);font-size:var(--fs-body,15px);text-align:center">${FIRST}</div>
     <div style="position:relative;width:min(560px,100%)"><video playsinline muted autoplay style="width:100%;max-height:60vh;background:#000;border-radius:12px;object-fit:contain"></video>
       <div style="position:absolute;inset:10% 6%;border:2px dashed rgba(255,255,255,.85);border-radius:10px;pointer-events:none"></div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
@@ -1879,7 +1881,7 @@ async function openScanner(inp) {
   } catch (e) {
     close();
     toast(e?.name === 'NotAllowedError' ? 'Camera permission is blocked. Allow it in the browser, or choose a photo instead.' : 'No camera found. Choose a photo instead.', { error: true });
-    inp.click(); return;
+    inp0.click(); return;
   }
   ov.querySelector('[data-x]').onclick = close;
   ov.querySelector('[data-flip]').onclick = () => { facing = facing === 'environment' ? 'user' : 'environment'; start().catch(() => {}); };
@@ -1888,23 +1890,31 @@ async function openScanner(inp) {
     const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
     c.getContext('2d').drawImage(video, 0, 0);
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
-    close();
     const dt = new DataTransfer(); dt.items.add(new File([blob], 'id-scan.jpg', { type: 'image/jpeg' }));
-    inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+    const inp = inps[step]; inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true }));
+    step += 1;
+    if (step >= inps.length) { close(); return; }
+    ov.querySelector('[data-msg]').textContent = 'Front captured ✓ Now turn the ID over and tap Capture for the back. Passport? Tap Done.';
+    ov.querySelector('[data-cap]').textContent = 'Capture back';
+    ov.querySelector('[data-x]').textContent = 'Done';
   };
+}
+/** One button at the top of the form: scans the front, then the back, and fills the details below */
+export function idScanBar() {
+  return `<div class="ns-scan-bar" style="grid-column:1/-1;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed #E2DAC4;border-radius:12px;background:#FFFDF6">
+    <button type="button" class="ns-btn" data-scan-all style="width:100%">📷 Scan ID with camera</button>
+    <details class="ns-help"><summary style="cursor:pointer;font-weight:var(--fw-strong,700)">How does camera scan work?</summary>
+      <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6"><li>Tap the button and allow camera access (phones and laptop webcams).</li>
+        <li>Hold the ID flat in the frame, in good light with no glare, then tap <b>Capture</b>.</li>
+        <li>Then scan the back (Aadhaar or licence). For a passport, the photo page is enough.</li>
+        <li>Name, date of birth, ID number and address fill in automatically. Please check them before saving.</li></ol></details></div>`;
 }
 /** Two file inputs (front / back) with a small preview each */
 export function idUploadFields({ front = 'ID photo — front', back = 'ID photo — back (not needed for passports)', hasFront = false, hasBack = false } = {}) {
   const one = (name, label, has) => `<div class="ns-field"><label>${esc(label)}</label>
     <label class="ns-id-drop"><input type="file" name="${name}" accept="image/*,application/pdf" capture="environment">
-      <img alt="" hidden><span>${has ? 'Replace photo' : 'Take or choose a photo'}</span></label>
-    <button type="button" class="ns-btn-ghost" data-scan="${name}" style="height:34px;font-size:var(--fs-small,13px);margin-top:6px">📷 Scan with camera</button></div>`;
-  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="ns-id-upload">${one('id_file', front, hasFront)}${one('id_file_back', back, hasBack)}</div>
-    <details class="ns-help" style="margin-top:6px"><summary style="cursor:pointer;font-weight:var(--fw-strong,700)">How does camera scan work?</summary>
-      <ol style="margin:6px 0 0 18px;padding:0;line-height:1.6"><li>Tap <b>Scan with camera</b> and allow camera access (works on phones and laptop webcams).</li>
-        <li>Hold the ID flat inside the frame in good light, with no glare, then tap <b>Capture</b>.</li>
-        <li>Name, date of birth, ID number and address fill in automatically. Please check them before saving.</li>
-        <li>For Aadhaar or a licence, scan the back too. On a passport, scan the photo page. No camera? Use the photo box instead.</li></ol></details>`;
+      <img alt="" hidden><span>${has ? 'Replace photo' : 'Take or choose a photo'}</span></label></div>`;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="ns-id-upload">${one('id_file', front, hasFront)}${one('id_file_back', back, hasBack)}</div>`;
 }
 // ---- Read an ID photo (in the browser, nothing leaves the device) and pull out the details
 let ocrWorker = null;
@@ -2024,7 +2034,11 @@ function applyIdDetails(scope, d) {
   return filled;
 }
 export function wireIdPreviews(root) {
-  root.querySelectorAll('[data-scan]').forEach((b) => b.addEventListener('click', () => openScanner(b.closest('.ns-field').querySelector('input[type=file]'))));
+  root.querySelectorAll('[data-scan-all]').forEach((b) => b.addEventListener('click', () => {
+    const scope = b.closest('form, .ns-modal') || root;
+    const ins = ['id_file', 'id_file_back'].map((n) => scope.querySelector(`[name="${n}"]`)).filter(Boolean);
+    if (ins.length) openScanner(ins);
+  }));
   root.querySelectorAll('.ns-id-drop input[type=file]').forEach((inp) => inp.addEventListener('change', async () => {
     const f = inp.files[0]; const img = inp.parentElement.querySelector('img'); const span = inp.parentElement.querySelector('span');
     if (!f) { img.hidden = true; return; }

@@ -3,7 +3,7 @@
 // electricity & other charges, payments with receipts, WhatsApp reminders, notice, move-out settlement.
 import {
   W, page, rpc, content, headerActions, setSubtitle, headerSearch, esc, rupees, toPaise, fmtDay, ymd, addDays, avatar, pill, titleCase,
-  modal, confirmDialog, toast, field, options, countryOptions, ID_TYPES, METHOD_OPTIONS, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress,
+  modal, confirmDialog, toast, field, options, countryOptions, ID_TYPES, METHOD_OPTIONS, idUploadFields, idScanBar, wireIdPreviews, uploadIdSides, addressFields, readAddress,
   viewIdDocs, waNumber, SITE_URL, sb, $, $$,
 } from '../core.js';
 
@@ -408,6 +408,7 @@ page('tenants', async (ctx) => {
       title: 'Move in a tenant', width: 680,
       body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div style="grid-column:1/-1;font-size:12px;font-weight:800;color:#6B7280;text-transform:uppercase;letter-spacing:.04em">Tenant</div>
+        ${idScanBar()}
         <div style="grid-column:1/-1">${field('Full name *', '<input class="ns-input" name="full_name" maxlength="120" placeholder="As on the ID">')}</div>
         ${field('Phone (WhatsApp)', '<input class="ns-input" name="phone" type="tel" placeholder="98400 12345">')}
         ${field('Nationality', `<select class="ns-input" name="nationality">${countryOptions('India')}</select>`)}

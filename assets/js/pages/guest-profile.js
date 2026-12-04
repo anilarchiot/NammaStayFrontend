@@ -1,5 +1,5 @@
 import { unitName, W, openInvoice, countryOptions, downloadCsv, ymd, deleteGuestDialog, deleteBookingDialog, modal, field, options, ID_TYPES, compressImage, uploadIdDoc, newId, page, rpc, q, sb, confirmDialog, content, setSubtitle, headerActions, headerSearch, esc, rupees, fmtDate, fmtDay, avatar, statusPill, titleCase,
-  toast, viewIdDocs, idUploadFields, wireIdPreviews, uploadIdSides, addressFields, readAddress, param, uuidOk, $ } from '../core.js';
+  toast, viewIdDocs, idUploadFields, idScanBar, wireIdPreviews, uploadIdSides, addressFields, readAddress, param, uuidOk, $ } from '../core.js';
 import { pgGuestProfile, exportTenantProfiles } from './guest-profile-pg.js';   // PG / co-living only
 
 page('guests', async (ctx) => {
@@ -124,6 +124,7 @@ function editGuest(ctx, g) {
   modal({
     title: 'Edit guest profile', width: 600,
     body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        ${idScanBar()}
         <div style="grid-column:1/-1">${field('Full name *', `<input class="ns-input" name="full_name" maxlength="120" value="${esc(g.full_name)}">`)}</div>
         ${field('Phone', `<input class="ns-input" name="phone" type="tel" value="${esc(g.phone || '')}" placeholder="+91 98400 12233">`)}
         ${field('Email', `<input class="ns-input" name="email" type="email" value="${esc(g.email || '')}">`)}
