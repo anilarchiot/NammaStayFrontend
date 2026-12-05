@@ -90,7 +90,7 @@ export async function run(ctx, ev) {
         <div style="grid-column:1/-1">${field('Guest', `<select class="ns-input" name="who">${options(who, preWho)}</select>`)}</div>
         <div id="a-walk" style="grid-column:1/-1;display:none;grid-template-columns:1fr 1fr;gap:12px">
           ${field('Walk-in name', '<input class="ns-input" name="wname" maxlength="80" placeholder="Guest name">')}${field('Phone (optional)', '<input class="ns-input" name="wphone" inputmode="tel" maxlength="16">')}
-          <div style="grid-column:1/-1">${field('Day pass for the visit', `<select class="ns-input" name="wpass">${options(passes.map((x) => [x.id, `${x.name} · ${rupees(x.adult_paise)}/adult`]), passes[0]?.id)}</select>`, 'Walk-ins are recorded as a day visit, so pick the day pass they pay for.')}</div></div>
+          <div style="grid-column:1/-1">${field('Day pass for the visit', `<select class="ns-input" name="wpass">${options([...passes.map((x) => [x.id, `${x.name} · ${rupees(x.adult_paise)}/adult`]), ['none', 'Activity only (no entry fee)']], passes[0]?.id || 'none')}</select>`, 'Walk-ins are recorded as a day visit. Choose Activity only if they pay just for this booking.')}</div></div>
         ${field('Activity', `<select class="ns-input" name="act">${options(acts.map((a) => [a.id, a.name]), pre.act || acts[0].id)}</select>`)}
         ${field('Start time', '<select class="ns-input" name="slot"></select>')}
         ${field('Adults', '<input class="ns-input" name="ad" type="number" min="0" max="500" value="1">')}
@@ -101,8 +101,12 @@ export async function run(ctx, ev) {
         const v = (n) => el.querySelector(`[name=${n}]`).value;         let [kind, id] = v('who').split(':');
                 if (kind === 'w') {
                   if (v('wname').trim().length < 2) throw new Error('Enter the walk-in guest\u2019s name.');
-                  if (!v('wpass')) throw new Error('Add a day pass under Day visitors first.');
-                  const dv = await rpc('day_visit_save', { p_property: ctx.property_id, p: { package_id: v('wpass'), guest: v('wname').trim(), phone: v('wphone').trim(), adults: Math.max(1, Number(v('ad'))), children: Number(v('ch')) || 0, visit_date: d, arrived: d === ymd(), payment: null } });
+                  let pass = v('wpass');
+                  if (pass === 'none') {
+                    pass = passes.find((x) => x.name === 'Activity only')?.id;
+                    if (!pass) pass = (await rpc('dayout_package_save', { p_property: ctx.property_id, p: { name: 'Activity only', includes: 'Walk-in for an activity or event', lunch: false, adult_paise: 0, child_paise: 0, capacity: 0 } })).id;
+                  }
+                  const dv = await rpc('day_visit_save', { p_property: ctx.property_id, p: { package_id: pass, guest: v('wname').trim(), phone: v('wphone').trim(), adults: Math.max(1, Number(v('ad'))), children: Number(v('ch')) || 0, visit_date: d, arrived: d === ymd(), payment: null } });
                   kind = 'v'; id = dv.id;
                 }        const r = await rpc('activity_book', { p_property: ctx.property_id, p: { activity_id: v('act'), day: d, slot: v('slot'), persons: Number(v('ad')), children: Number(v('ch')), note: v('note'),
           booking_id: kind === 'b' ? id : null, day_visit_id: kind === 'v' ? id : null } });
