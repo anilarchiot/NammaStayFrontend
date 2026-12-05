@@ -137,8 +137,8 @@ export async function run(ctx, ev) {
     title: a ? `Edit ${N}` : `New ${N}`, width: 560,
     body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
       <div style="grid-column:1/-1">${field('Name', `<input class="ns-input" name="name" maxlength="60" value="${esc(a?.name || '')}" placeholder="e.g. Ayurvedic massage">`)}</div>
-      ${ev ? '<div></div>' : field('Type', `<select class="ns-input" name="cat">${options(ACT_CATS.filter(([k]) => k !== 'event'), a?.category || 'leisure')}</select>`)}
-      ${field('Length (minutes)', `<input class="ns-input" name="dur" type="number" min="5" max="1440" value="${a?.duration_min || 60}">`)}
+      ${ev ? '' : field('Type', `<select class="ns-input" name="cat">${options(ACT_CATS.filter(([k]) => k !== 'event'), a?.category || 'leisure')}</select>`)}
+      <div${ev ? ' style="grid-column:1/-1"' : ''}>${field('Length (minutes)', `<input class="ns-input" name="dur" type="number" min="5" max="1440" value="${a?.duration_min || 60}">`)}</div>
       ${field('Price per adult (₹)', `<input class="ns-input" name="price" inputmode="decimal" value="${a ? a.price_paise / 100 : ''}">`)}
       ${field('Price per child (₹)', `<input class="ns-input" name="child" inputmode="decimal" value="${a ? a.child_paise / 100 : 0}">`)}
       ${field('Start times', `<input class="ns-input" name="slots" value="${esc((a?.slots || (ev ? ['10:00', '14:00'] : ['10:00', '16:00'])).join(', '))}" placeholder="${ev ? '10:00, 14:00' : '07:00, 16:30'}">`, ev ? 'Separate with commas, 24-hour time, from 10:00 to 18:00.' : 'Separate with commas, 24-hour time.')}
