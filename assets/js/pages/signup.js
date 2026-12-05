@@ -1,7 +1,7 @@
 // Self sign-up: 1) create account → 2) create property → 7-day free trial starts.
 import { MARKETING_URL, DEMO, NOT_CONNECTED, sb, $, esc, rpc, reveal, param, SITE_URL } from '../core.js';
 import { loadPropertyCount } from '../core.js';
-import { markVenue, VENUE_DAY_PASSES, VENUE_ACTIVITIES } from '../venue-preset.js';
+import { markVenue, VENUE_DAY_PASSES, VENUE_ACTIVITIES, VENUE_EVENTS } from '../venue-preset.js';
 
 const box = $('.ns-login-main > div');
 const brand = box.querySelector('.ns-login-brand').outerHTML;
@@ -99,7 +99,7 @@ function propertyStep(session) {
       if ($('#kind').selectedOptions[0]?.hasAttribute('data-venue')) {   // pool + huts + events starter: pool passes and workshops, huts come in setup
         markVenue(r.property_id);
         for (const p of VENUE_DAY_PASSES) await rpc('dayout_package_save', { p_property: r.property_id, p }).catch(() => {});
-        for (const a of VENUE_ACTIVITIES) await rpc('activity_save', { p_property: r.property_id, p: a }).catch(() => {});
+        for (const a of [...VENUE_ACTIVITIES, ...VENUE_EVENTS]) await rpc('activity_save', { p_property: r.property_id, p: a }).catch(() => {});
       }
       location.replace('setup.html');
     } catch (err) { fail(err.message); }

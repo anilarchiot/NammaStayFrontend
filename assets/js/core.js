@@ -521,7 +521,7 @@ async function boot(key) {
     location.replace(url.href);
     throw new Stop();
   };
-  if (!ctx.isResort && ['activities', 'dayvisits', 'groups'].includes(key)) redirect('dashboard.html');
+  if (!ctx.isResort && ['activities', 'events', 'dayvisits', 'groups'].includes(key)) redirect('dashboard.html');
   const pgAway = { bookings: 'tenants.html', checkin: 'tenants.html?movein=1', payments: 'pg-payments.html', reports: 'pg-report.html' };
   if (ctx.isPg && pgAway[key]) redirect(pgAway[key]);
   if (!ctx.isPg && ['pgpayments', 'pgreport'].includes(key)) redirect('dashboard.html');
@@ -934,7 +934,7 @@ function groupPropertyNav() {
   const adminHeading = [...nav.children].find((child) => child.classList.contains('ns-nav-section'));
   const groups = [
     ['Overview', ['dashboard.html', 'branches.html']],
-    ['Guest operations', ['bookings.html', 'calendar.html', 'tenants.html', 'guest-profile.html', 'check-in.html', 'formc.html', 'activities.html', 'day-visitors.html', 'groups.html']],
+    ['Guest operations', ['bookings.html', 'calendar.html', 'tenants.html', 'guest-profile.html', 'check-in.html', 'formc.html', 'activities.html', 'events.html', 'day-visitors.html', 'groups.html']],
     ['Property operations', ['rooms.html', 'housekeeping.html', 'ota.html']],
     ['Finance & insights', ['payments.html', 'pg-payments.html', 'reports.html', 'pg-report.html', 'health.html', 'expenses.html', 'investment.html']],
   ];
@@ -980,6 +980,7 @@ function resortMenu(ctx) {
   const cal = $('.ns-sidebar .ns-nav-link[href="calendar.html"]'); if (!cal) return;
   let after = cal;
   [['activities.html', 'Activities', '<path d="M12 2C8 6 6 9 6 13a6 6 0 0012 0c0-4-2-7-6-11z"></path><path d="M12 22V12"></path>'],
+    ['events.html', 'Events', '<rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path><path d="M12 13l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"></path>'],
     ['day-visitors.html', 'Day visitors', '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>'],
     ['groups.html', 'Groups & events', '<circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3 3-5 6-5s6 2 6 5"></path><circle cx="17" cy="9" r="2.5"></circle><path d="M15.5 14.5c2.5 0 5.5 1.5 5.5 4.5"></path>']]
     .forEach(([href, label, svg]) => {

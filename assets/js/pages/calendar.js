@@ -24,29 +24,34 @@ let IS_PG = false;                                // PG / co-living account (032
 const TIP = () => (IS_PG ? '<b style="color:#157A56">Tip:</b> drag a tenant booking’s right edge to change checkout, or drag it to another bed (press and hold on a phone). Tap a free bed on the move-in day to move a tenant in.'
   : `<b style="color:#157A56">Tip:</b> drag a booking’s right edge across free nights to extend the stay, or drag the booking to move it (press and hold on a phone).`);
 
-// Resorts / venues: activity & event bookings as their own section under the stays, same day columns.
+// Resorts / venues: activity and event bookings as their own sections under the stays, same day columns.
 async function activityStrip(propertyId, days, cols, month) {
   const sched = await Promise.all(days.map((day) => rpc('activity_schedule', { p_property: propertyId, p_day: day }).catch(() => null)));
   if (sched.every((s) => !s)) return '';
+  return section(sched, days, cols, month, false) + section(sched, days, cols, month, true);
+}
+
+function section(sched, days, cols, month, ev) {
   const rows = new Map();                         // "activityId|slot" → { name, slot, capacity, by day }
-  sched.forEach((s, i) => (s?.activities || []).forEach((a) => a.slots.forEach((sl) => {
+  sched.forEach((s, i) => (s?.activities || []).filter((a) => (a.category === 'event') === ev).forEach((a) => a.slots.forEach((sl) => {
     const key = `${a.id}|${sl.slot}`;
     if (!rows.has(key)) rows.set(key, { name: a.name, slot: sl.slot, capacity: a.capacity, active: a.is_active, cells: new Array(days.length).fill(null) });
     rows.get(key).cells[i] = sl.taken;
   })));
   const list = [...rows.values()].filter((r) => r.active || r.cells.some((c) => c)).sort((a, b) => a.slot.localeCompare(b.slot) || a.name.localeCompare(b.name));
   if (!list.length) return '';
+  const page = ev ? 'events' : 'activities';
   const cell = (r, n, i) => {
     if (n === null) return `<div class="cal-cell" style="grid-row:1;grid-column:${i + 1}"></div>`;
     const left = r.capacity ? r.capacity - n : null;
     const cls = !n ? 'grey' : left !== null && left <= 0 ? 'red' : left !== null && left <= 2 ? 'amber' : 'green';
     const txt = r.capacity ? `${n}/${r.capacity}` : String(n);
     return `<div class="cal-cell" style="grid-row:1;grid-column:${i + 1};display:flex;align-items:center;justify-content:center">
-      <a href="activities.html?day=${days[i]}" class="ns-pill ${cls}" title="${esc(r.name)} · ${esc(r.slot)} · ${n} booked${r.capacity ? ` of ${r.capacity}` : ''}">${txt}</a></div>`;
+      <a href="${page}.html?day=${days[i]}" class="ns-pill ${cls}" title="${esc(r.name)} · ${esc(r.slot)} · ${n} booked${r.capacity ? ` of ${r.capacity}` : ''}">${txt}</a></div>`;
   };
   return `<div class="ns-card" style="padding:var(--sp-card);overflow-x:auto;margin-top:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="ns-h3">Activities &amp; events</div><a class="ns-btn-ghost" href="activities.html" style="height:32px">Open activities</a></div>
+      <div class="ns-h3">${ev ? 'Events' : 'Activities'}</div><a class="ns-btn-ghost" href="${page}.html" style="height:32px">Open ${page}</a></div>
     <div class="cal-scroll"><div style="min-width:${month ? 140 + days.length * 28 : 760}px">
       ${list.map((r) => `<div style="display:grid;grid-template-columns:140px 1fr;align-items:center;border-top:1px solid #F3EFE1">
         <div class="cal-bed"><span class="cal-bed-ico" aria-hidden="true">🌿</span><span>${esc(r.name)} · ${esc(r.slot)}</span></div>

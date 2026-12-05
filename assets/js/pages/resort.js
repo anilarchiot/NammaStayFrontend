@@ -7,7 +7,7 @@
 import { rpc, esc, rupees, toPaise, toast, modal, field, options, ymd, addDays, fmtDay, $ } from '../core.js';
 
 export const GROUP_KINDS = [['wedding', 'Wedding'], ['corporate', 'Corporate / offsite'], ['family', 'Family function'], ['school', 'School / college'], ['tour', 'Tour group'], ['other', 'Other']];
-export const ACT_CATS = [['spa', 'Spa & wellness'], ['adventure', 'Adventure'], ['leisure', 'Leisure'], ['kids', 'Kids'], ['food', 'Food & dining'], ['other', 'Other']];
+export const ACT_CATS = [['spa', 'Spa & wellness'], ['adventure', 'Adventure'], ['leisure', 'Leisure'], ['kids', 'Kids'], ['food', 'Food & dining'], ['event', 'Event / workshop'], ['other', 'Other']];
 const notInstalled = (e) => /database update|Could not find the function|does not exist/i.test(e?.message || '');
 const day = (d) => fmtDay(String(d).slice(0, 10) + 'T12:00:00+05:30');
 

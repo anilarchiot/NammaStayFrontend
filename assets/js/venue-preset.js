@@ -12,7 +12,10 @@ export const VENUE_DAY_PASSES = [
 ];
 
 export const VENUE_ACTIVITIES = [
-  { name: 'Weekend workshop', category: 'leisure', duration_min: 180, price_paise: 150000, capacity: 20, slots: ['10:00'] },
   { name: 'Sunrise yoga by the pool', category: 'spa', duration_min: 60, price_paise: 50000, capacity: 15, slots: ['06:30'] },
-  { name: 'Evening music & bonfire', category: 'food', duration_min: 120, price_paise: 80000, child_paise: 40000, capacity: 40, slots: ['19:00'] },
+];
+
+export const VENUE_EVENTS = [
+  { name: 'Weekend workshop', category: 'event', duration_min: 180, price_paise: 150000, capacity: 20, slots: ['10:00'] },
+  { name: 'Evening music & bonfire', category: 'event', duration_min: 120, price_paise: 80000, child_paise: 40000, capacity: 40, slots: ['19:00'] },
 ];

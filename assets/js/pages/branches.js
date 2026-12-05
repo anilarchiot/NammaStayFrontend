@@ -4,7 +4,7 @@
 // Other roles see the properties they belong to (read-only list with Open).
 import { page, rpc, content, setSubtitle, headerActions, esc, rupees, fmtDate, options, toast, waNumber, param, SITE_URL, $, $$, ROLE_LABEL } from '../core.js';
 import { changeBranchAccess } from '../team-access.js';
-import { markVenue, VENUE_DAY_PASSES, VENUE_ACTIVITIES } from '../venue-preset.js';
+import { markVenue, VENUE_DAY_PASSES, VENUE_ACTIVITIES, VENUE_EVENTS } from '../venue-preset.js';
 
 const I = (d, w = 18, sw = 2) => `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const P = {
@@ -405,7 +405,7 @@ function addDialog() {
       if (venue) {
         markVenue(result.property_id);
         for (const d of VENUE_DAY_PASSES) await rpc('dayout_package_save', { p_property: result.property_id, p: d }).catch(() => {});
-        for (const a of VENUE_ACTIVITIES) await rpc('activity_save', { p_property: result.property_id, p: a }).catch(() => {});
+        for (const a of [...VENUE_ACTIVITIES, ...VENUE_EVENTS]) await rpc('activity_save', { p_property: result.property_id, p: a }).catch(() => {});
       }
       toast(`${p.name} is ready. Opening it so you can finish setup…`);
       if (!go(result.property_id, 'setup.html')) {

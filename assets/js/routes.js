@@ -19,6 +19,7 @@ export const ROUTES = Object.freeze([
   { key: 'health', path: 'health.html', title: 'Business health', module: './pages/health.js', roles: ['owner', 'manager'] },
   { key: 'tenants', path: 'tenants.html', title: 'Tenants & rent', module: './pages/tenants.js', roles: ['owner', 'manager', 'front_desk', 'accountant'] },
   { key: 'activities', path: 'activities.html', title: 'Activities', module: './pages/activities.js', roles: ['owner', 'manager', 'front_desk', 'accountant'] },
+  { key: 'events', path: 'events.html', title: 'Events', module: './pages/events.js', roles: ['owner', 'manager', 'front_desk', 'accountant'] },
   { key: 'dayvisits', path: 'day-visitors.html', title: 'Day visitors', module: './pages/day-visitors.js', roles: ['owner', 'manager', 'front_desk', 'accountant'] },
   { key: 'groups', path: 'groups.html', title: 'Groups', module: './pages/groups.js', roles: ['owner', 'manager', 'front_desk', 'accountant'] },
   { key: 'pgpayments', path: 'pg-payments.html', title: 'PG payments', module: './pages/pg-payments.js', roles: ['owner', 'manager', 'front_desk', 'accountant'] },
