@@ -1,5 +1,6 @@
 // First-time setup wizard: property → rooms & beds → UPI → staff → done. Each step saves as you go.
 import { page, headerActions, rpc, q, sb, content, setSubtitle, esc, rupees, toPaise, field, options, toast, W, ROLE_LABEL, $, $$ } from '../core.js';
+import { isVenue, VENUE_HUTS } from '../venue-preset.js';
 
 const STEPS = [['details', 'Your property'], ['rooms', W.units === 'beds' ? 'Rooms & beds' : 'Rooms'], ['upi', 'Payments'], ['staff', 'Your team'], ['done', 'All set']];
 
@@ -61,6 +62,7 @@ page('setup', async (ctx) => {
         <button type="button" class="ns-icon-del" data-del aria-label="Remove row">✕</button></div>`;
     const sample = hostel ? [{ name: '6-Bed Mixed Dorm', count: 3, pos: 'lower', rate: 700 }, { name: '6-Bed Mixed Dorm', count: 3, pos: 'upper', rate: 600 }]
       : homestay ? [{ name: 'Garden Room', count: 1, max: 2, rate: 1800 }, { name: 'Family Room', count: 1, max: 4, rate: 2800 }]   // homestays: rooms with names (033)
+      : isVenue(ctx.property_id) ? VENUE_HUTS
       : [{ name: 'Standard Room', count: 5, max: 2, rate: 1800 }];
     body(`<div class="su-h">${hostel ? 'Add your dorms and beds' : homestay ? 'Add the rooms in your home' : 'Add your rooms'}</div>
       <div class="ns-muted su-sub">${homestay ? 'One line per room, with its own name — e.g. Garden Room, Attic. “How many” stays 1 unless you have identical rooms.' : hostel ? 'One line per group of beds with the same price. Same room name on two lines = one dorm (e.g. 3 lower beds ₹700 + 3 upper beds ₹600).' : 'One line per room type. Rooms are numbered 101, 102… — rename them later in Rooms.'}</div>

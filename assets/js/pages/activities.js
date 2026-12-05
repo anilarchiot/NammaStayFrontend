@@ -2,6 +2,7 @@
 // in-house guests (added to their bill) or day visitors, and the list of activities.
 import { page, rpc, content, setSubtitle, headerActions, esc, rupees, toPaise, fmtDay, ymd, addDays, toast, modal, field, options, param, $ } from '../core.js';
 import { ACT_CATS } from './resort.js';
+import { isVenue, VENUE_ACTIVITIES } from '../venue-preset.js';
 
 const CAT = Object.fromEntries(ACT_CATS);
 const ST = { booked: ['Booked', 'blue'], done: ['Done', 'green'], cancelled: ['Cancelled', 'grey'], no_show: ['No-show', 'red'] };
@@ -142,11 +143,12 @@ page('activities', async (ctx) => {
     if (e.target.closest('#a-add')) { editAct(null); return; }
     if (e.target.closest('#a-suggest')) {
       try {
-        for (const a of [{ name: 'Ayurvedic massage', category: 'spa', duration_min: 60, price_paise: 250000, capacity: 2, slots: ['10:00', '16:00'] },
+        const examples = isVenue(ctx.property_id) ? VENUE_ACTIVITIES : [{ name: 'Ayurvedic massage', category: 'spa', duration_min: 60, price_paise: 250000, capacity: 2, slots: ['10:00', '16:00'] },
           { name: 'Jungle jeep safari', category: 'adventure', duration_min: 150, price_paise: 120000, child_paise: 60000, capacity: 8, slots: ['06:30', '15:30'] },
           { name: 'Plantation walk', category: 'leisure', duration_min: 90, price_paise: 60000, child_paise: 30000, capacity: 15, slots: ['08:00'] },
-          { name: 'Bonfire & BBQ', category: 'food', duration_min: 120, price_paise: 90000, child_paise: 45000, capacity: 30, slots: ['19:30'] }]) await rpc('activity_save', { p_property: ctx.property_id, p: a });
-        toast('4 example activities added — change prices and times to yours.'); await load();
+          { name: 'Bonfire & BBQ', category: 'food', duration_min: 120, price_paise: 90000, child_paise: 45000, capacity: 30, slots: ['19:30'] }];
+        for (const a of examples) await rpc('activity_save', { p_property: ctx.property_id, p: a });
+        toast(`${examples.length} example activities added — change prices and times to yours.`); await load();
       } catch (err) { toast(err.message, { error: true }); }
       return;
     }

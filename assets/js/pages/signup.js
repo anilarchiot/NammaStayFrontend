@@ -1,6 +1,7 @@
 // Self sign-up: 1) create account → 2) create property → 7-day free trial starts.
 import { MARKETING_URL, DEMO, NOT_CONNECTED, sb, $, esc, rpc, reveal, param, SITE_URL } from '../core.js';
 import { loadPropertyCount } from '../core.js';
+import { markVenue, VENUE_DAY_PASSES, VENUE_ACTIVITIES } from '../venue-preset.js';
 
 const box = $('.ns-login-main > div');
 const brand = box.querySelector('.ns-login-brand').outerHTML;
@@ -77,7 +78,7 @@ function propertyStep(session) {
     <div style="display:flex;flex-direction:column;gap:16px">
       ${input('pname', 'Property name', 'maxlength="120" placeholder="e.g. Blue Door Hostel"')}
       <div class="ns-field"><label for="kind">Type</label><select class="ns-input" id="kind">
-        <option value="hostel">Hostel</option><option value="hostel" data-pg>PG / Co-living (beds, monthly rent)</option><option value="homestay">Homestay</option><option value="hotel">Hotel / guest house</option><option value="hotel" data-resort>Resort</option></select></div>
+        <option value="hostel">Hostel</option><option value="hostel" data-pg>PG / Co-living (beds, monthly rent)</option><option value="homestay">Homestay</option><option value="hotel">Hotel / guest house</option><option value="hotel" data-resort>Resort</option><option value="hotel" data-resort data-venue>Pool, huts &amp; events venue</option></select></div>
       ${input('city', 'City', 'autocomplete="address-level2" maxlength="80"')}
       ${input('phone', 'Phone (optional)', 'type="tel" autocomplete="tel" maxlength="20"')}
       ${input('oname', 'Your name', `value="${esc(name)}" maxlength="80"`)}
@@ -95,6 +96,11 @@ function propertyStep(session) {
       localStorage.setItem('ns.property', r.property_id);
       if ($('#kind').selectedOptions[0]?.hasAttribute('data-pg')) await rpc('pg_set_mode', { p_property: r.property_id, p_on: true }).catch(() => {});   // PG / co-living (031)
       if ($('#kind').selectedOptions[0]?.hasAttribute('data-resort')) await rpc('resort_set_mode', { p_property: r.property_id, p_on: true }).catch(() => {});   // resort (034)
+      if ($('#kind').selectedOptions[0]?.hasAttribute('data-venue')) {   // pool + huts + events starter: pool passes and workshops, huts come in setup
+        markVenue(r.property_id);
+        for (const p of VENUE_DAY_PASSES) await rpc('dayout_package_save', { p_property: r.property_id, p }).catch(() => {});
+        for (const a of VENUE_ACTIVITIES) await rpc('activity_save', { p_property: r.property_id, p: a }).catch(() => {});
+      }
       location.replace('setup.html');
     } catch (err) { fail(err.message); }
   };

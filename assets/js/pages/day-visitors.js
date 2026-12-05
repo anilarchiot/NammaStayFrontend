@@ -1,6 +1,7 @@
 // Day visitors — resorts (034_resort.sql): day-out packages without a room (pool + lunch…),
 // headcount, arrival, payments with receipts (RP-…), activities, and the list of day packages.
 import { page, rpc, content, setSubtitle, headerActions, esc, rupees, toPaise, fmtDay, fmtTime, ymd, addDays, toast, modal, field, options, METHOD_OPTIONS, waNumber, $ } from '../core.js';
+import { isVenue, VENUE_DAY_PASSES } from '../venue-preset.js';
 
 const ST = { booked: ['Expected', 'blue'], arrived: ['Here now', 'green'], left: ['Left', 'grey'], cancelled: ['Cancelled', 'grey'], no_show: ['No-show', 'red'] };
 
@@ -158,9 +159,10 @@ page('dayvisits', async (ctx) => {
     }
     if (e.target.closest('#p-add')) return editPk(null);
     if (e.target.closest('#p-suggest')) {
-      try { for (const p of [{ name: 'Pool + lunch', includes: 'Pool, buffet lunch, indoor games', lunch: true, adult_paise: 120000, child_paise: 60000, capacity: 40 },
-        { name: 'Full day out', includes: 'Pool, lunch, plantation walk, evening tea', lunch: true, adult_paise: 180000, child_paise: 90000, capacity: 25 }]) await rpc('dayout_package_save', { p_property: ctx.property_id, p });
-      toast('2 example day packages added — change them to yours.'); await load(); } catch (err) { toast(err.message, { error: true }); }
+      try { const examples = isVenue(ctx.property_id) ? VENUE_DAY_PASSES : [{ name: 'Pool + lunch', includes: 'Pool, buffet lunch, indoor games', lunch: true, adult_paise: 120000, child_paise: 60000, capacity: 40 },
+        { name: 'Full day out', includes: 'Pool, lunch, plantation walk, evening tea', lunch: true, adult_paise: 180000, child_paise: 90000, capacity: 25 }];
+      for (const p of examples) await rpc('dayout_package_save', { p_property: ctx.property_id, p });
+      toast(`${examples.length} example day packages added — change them to yours.`); await load(); } catch (err) { toast(err.message, { error: true }); }
       return;
     }
     const pr = e.target.closest('[data-p]'); if (!pr) return; const p = pk.find((x) => x.id === pr.dataset.p);
