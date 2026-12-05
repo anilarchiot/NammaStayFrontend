@@ -4,6 +4,7 @@
 // Other roles see the properties they belong to (read-only list with Open).
 import { page, rpc, content, setSubtitle, headerActions, esc, rupees, fmtDate, options, toast, waNumber, param, SITE_URL, $, $$, ROLE_LABEL } from '../core.js';
 import { changeBranchAccess } from '../team-access.js';
+import { markVenue, VENUE_DAY_PASSES, VENUE_ACTIVITIES } from '../venue-preset.js';
 
 const I = (d, w = 18, sw = 2) => `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const P = {
@@ -288,7 +289,7 @@ function addDialog() {
   if (host.classList.contains('br-creating')) return;
   const B = D.branches || []; const F = D.features || {}; const T = D.team || [];
   const cur = B.find((b) => b.id === CTX.property_id) || B[0];
-  const types = [['hostel', 'Hostel'], ...(F.pg ? [['pg', 'PG / co-living']] : []), ['homestay', 'Homestay'], ['hotel', 'Hotel'], ...(F.resort ? [['resort', 'Resort']] : [])];
+  const types = [['hostel', 'Hostel'], ...(F.pg ? [['pg', 'PG / co-living']] : []), ['homestay', 'Homestay'], ['hotel', 'Hotel'], ...(F.resort ? [['resort', 'Resort'], ['venue', 'Pool, huts & events venue']] : [])];
   const kind = types.some(([k]) => k === cur?.mode) ? cur.mode : 'hostel';
   const header = $('.ns-main > [style*="height:76px"] > div:first-child > div:first-child');
   const oldTitle = header?.textContent;
@@ -363,7 +364,7 @@ function addDialog() {
   const sync = () => {
     const copying = form.querySelector('[name="copy_mode"]:checked')?.value === 'copy';
     const source = B.find((b) => b.id === form.querySelector('[name="copy_from"]')?.value);
-    const selectedKind = form.querySelector('[name="kind"]:checked').value;
+    const selectedKind = form.querySelector('[name="kind"]:checked').value.replace('venue', 'resort');
     const priority = { manager: 1, front_desk: 2, accountant: 3 };
     T.forEach((person) => {
       const access = person.access || [];
@@ -388,7 +389,8 @@ function addDialog() {
     event.preventDefault();
     const value = (name) => form.querySelector(`[name="${name}"]`)?.value.trim() || '';
     const copying = form.querySelector('[name="copy_mode"]:checked')?.value === 'copy';
-    const p = { name: value('name'), kind: form.querySelector('[name="kind"]:checked').value,
+    const venue = form.querySelector('[name="kind"]:checked').value === 'venue';   // pool + huts + events starter is a resort property with starter items
+    const p = { name: value('name'), kind: venue ? 'resort' : form.querySelector('[name="kind"]:checked').value,
       city: value('city'), phone: value('phone'), invoice_prefix: value('invoice_prefix').toUpperCase(),
       copy_from: copying ? value('copy_from') : null,
       copy: copying ? [...form.querySelectorAll('[name="copy"]:checked:not(:disabled)')].map((input) => input.value) : [],
@@ -400,6 +402,11 @@ function addDialog() {
     try {
       const result = await rpc('branch_create', { p });
       if (!result?.property_id) throw new Error('The property was not returned by the server. Refresh My properties before trying again.');
+      if (venue) {
+        markVenue(result.property_id);
+        for (const d of VENUE_DAY_PASSES) await rpc('dayout_package_save', { p_property: result.property_id, p: d }).catch(() => {});
+        for (const a of VENUE_ACTIVITIES) await rpc('activity_save', { p_property: result.property_id, p: a }).catch(() => {});
+      }
       toast(`${p.name} is ready. Opening it so you can finish setup…`);
       if (!go(result.property_id, 'setup.html')) {
         error.textContent = `${p.name} was created, but could not be opened. Enable browser storage and refresh My properties.`;
