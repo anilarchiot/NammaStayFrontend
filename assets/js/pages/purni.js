@@ -14,6 +14,14 @@ const SHORTCUTS = [
 export function mountPurni(ctx) {
   if (document.getElementById('purni-root')) return;
 
+  // The floating helper must never sit on top of page or dialog buttons.
+  if (!document.getElementById('purni-clear')) {
+    const st = document.createElement('style');
+    st.id = 'purni-clear';
+    st.textContent = 'body:has(.ns-overlay) .purni-root{display:none}.ns-main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}';
+    document.head.append(st);
+  }
+
   const root = document.createElement('div');
   root.id = 'purni-root';
   root.className = 'purni-root';
