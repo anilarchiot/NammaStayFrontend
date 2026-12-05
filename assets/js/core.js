@@ -934,7 +934,8 @@ function groupPropertyNav() {
   const adminHeading = [...nav.children].find((child) => child.classList.contains('ns-nav-section'));
   const groups = [
     ['Overview', ['dashboard.html', 'branches.html']],
-    ['Guest operations', ['bookings.html', 'calendar.html', 'tenants.html', 'guest-profile.html', 'check-in.html', 'formc.html', 'activities.html', 'events.html', 'day-visitors.html', 'groups.html']],
+    ['Guest operations', ['bookings.html', 'calendar.html', 'tenants.html', 'guest-profile.html', 'check-in.html', 'formc.html']],
+    ['Activities & events', ['activities.html', 'events.html', 'day-visitors.html', 'groups.html']],
     ['Property operations', ['rooms.html', 'housekeeping.html', 'ota.html']],
     ['Finance & insights', ['payments.html', 'pg-payments.html', 'reports.html', 'pg-report.html', 'health.html', 'expenses.html', 'investment.html']],
   ];
