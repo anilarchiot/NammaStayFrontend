@@ -7,7 +7,7 @@ export const isVenue = (pid) => { try { return localStorage.getItem(KEY(pid)) ==
 export const VENUE_HUTS = [{ name: 'Bamboo Hut', count: 2, max: 3, rate: 2500 }];
 
 export const VENUE_DAY_PASSES = [
-  { name: 'Pool pass — 2 hours', includes: 'Bio-pool access, towel, changing room', lunch: false, adult_paise: 40000, child_paise: 20000, capacity: 30 },
+  { name: 'Pool entry', includes: 'Bio-pool access, towel, changing room', lunch: false, adult_paise: 50000, child_paise: 10000, capacity: 40 },
   { name: 'Pool + lunch (full day)', includes: 'Bio-pool all day, lunch, hut lounge', lunch: true, adult_paise: 90000, child_paise: 45000, capacity: 25 },
 ];
 
