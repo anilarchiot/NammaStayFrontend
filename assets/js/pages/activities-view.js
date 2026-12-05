@@ -133,31 +133,45 @@ export async function run(ctx, ev) {
   }
 
   // ---- add / edit activities
-  const editAct = (a) => modal({
+  const editAct = (a) => {
+    const hours = ev ? [10, 11, 12, 13, 14, 15, 16, 17, 18] : [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+    const hh = (h) => String(h).padStart(2, '0') + ':00';
+    const chosen = a?.slots || (ev ? ['10:00', '14:00'] : ['10:00', '16:00']);
+    const times = [...new Set([...hours.map(hh), ...chosen])].sort();
+    const chip = (s) => `<button type="button" data-slot="${s}" aria-pressed="${chosen.includes(s)}" style="padding:6px 12px;border-radius:999px;border:1px solid #E6DFC8;background:${chosen.includes(s) ? '#1E9E6A' : '#fff'};color:${chosen.includes(s) ? '#fff' : 'inherit'};font:inherit;font-size:var(--fs-small);font-weight:var(--fw-strong);cursor:pointer">${s}</button>`;
+    const m = modal({
     title: a ? `Edit ${N}` : `New ${N}`, width: 560,
     body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
       <div style="grid-column:1/-1">${field('Name', `<input class="ns-input" name="name" maxlength="60" value="${esc(a?.name || '')}" placeholder="e.g. Ayurvedic massage">`)}</div>
       ${ev ? '' : field('Type', `<select class="ns-input" name="cat">${options(ACT_CATS.filter(([k]) => k !== 'event'), a?.category || 'leisure')}</select>`)}
-      <div${ev ? ' style="grid-column:1/-1"' : ''}>${field('Length (minutes)', `<input class="ns-input" name="dur" type="number" min="5" max="1440" value="${a?.duration_min || 60}">`)}</div>
+      ${field('Length (minutes)', `<input class="ns-input" name="dur" type="number" min="5" max="1440" value="${a?.duration_min || 60}">`)}
+      ${ev ? field('People per slot', `<input class="ns-input" name="cap" type="number" min="0" max="500" value="${a?.capacity ?? 10}">`, '0 = no limit') : ''}
       ${field('Price per adult (₹)', `<input class="ns-input" name="price" inputmode="decimal" value="${a ? a.price_paise / 100 : ''}">`)}
-      ${field('Price per child (₹)', `<input class="ns-input" name="child" inputmode="decimal" value="${a ? a.child_paise / 100 : 0}">`)}
-      ${field('Start times', `<input class="ns-input" name="slots" value="${esc((a?.slots || (ev ? ['10:00', '14:00'] : ['10:00', '16:00'])).join(', '))}" placeholder="${ev ? '10:00, 14:00' : '07:00, 16:30'}">`, ev ? 'Separate with commas, 24-hour time, from 10:00 to 18:00.' : 'Separate with commas, 24-hour time.')}
-      ${field('People per slot', `<input class="ns-input" name="cap" type="number" min="0" max="500" value="${a?.capacity ?? 10}">`, '0 = no limit')}
+      ${field('Price per child (₹)', `<input class="ns-input" name="child" inputmode="decimal" value="${a && a.child_paise ? a.child_paise / 100 : ''}" placeholder="Optional">`)}
+      <div style="grid-column:1/-1">${field('Start times', `<input type="hidden" name="slots" value="${esc(chosen.join(', '))}"><div id="a-chips" style="display:flex;flex-wrap:wrap;gap:8px">${times.map(chip).join('')}</div>`, ev ? 'Tap the hours it starts, from 10:00 to 18:00.' : 'Tap the hours it starts.')}</div>
+      ${ev ? '' : field('People per slot', `<input class="ns-input" name="cap" type="number" min="0" max="500" value="${a?.capacity ?? 10}">`, '0 = no limit')}
       <label style="grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="active" ${!a || a.is_active ? 'checked' : ''}> Offered (shown when booking)</label></div>`,
     actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', onClick: async (el) => {
       const v = (n) => el.querySelector(`[name=${n}]`);
       const money = (n) => (v(n).value.trim() ? toPaise(v(n).value) : 0);
       if (Number.isNaN(money('price')) || Number.isNaN(money('child'))) throw new Error('Enter prices in rupees, e.g. 1200.');
-      if (ev) {
-        const bad = v('slots').value.split(/[,\s]+/).filter(Boolean).map((x) => (/^\d:\d\d$/.test(x) ? '0' + x : x)).find((x) => !/^\d\d:\d\d$/.test(x) || x < '10:00' || x > '18:00');
-        if (bad) throw new Error(`Event start times must be between 10:00 and 18:00 (${bad} is not).`);
-      }
+      if (!v('slots').value.trim()) throw new Error('Tap at least one start time.');
       await rpc('activity_save', { p_property: ctx.property_id, p: { id: a?.id || null, name: v('name').value.trim(), category: ev ? 'event' : v('cat').value, duration_min: Number(v('dur').value) || 60,
         price_paise: money('price'), child_paise: money('child'), capacity: Number(v('cap').value) || 0,
-        slots: v('slots').value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean).map((x) => (/^\d:\d\d$/.test(x) ? '0' + x : x)), is_active: v('active').checked } });
+        slots: v('slots').value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean), is_active: v('active').checked } });
       toast(NC + ' saved.'); await load();
     } }],
-  });
+    });
+    const box = m.el.querySelector('#a-chips'); const hid = m.el.querySelector('[name=slots]');
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-slot]'); if (!b) return;
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on); b.style.background = on ? '#1E9E6A' : '#fff'; b.style.color = on ? '#fff' : 'inherit';
+      hid.value = [...box.querySelectorAll('[aria-pressed=true]')].map((x) => x.dataset.slot).join(', ');
+    });
+    return m;
+  };
+
 
   document.querySelector('.ns-content').addEventListener('click', async (e) => {
     const bk = e.target.closest('[data-book]'); if (bk) { const [act, slot] = bk.dataset.book.split('|'); book({ act, slot }); return; }
