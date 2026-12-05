@@ -17,5 +17,5 @@ export const VENUE_ACTIVITIES = [
 
 export const VENUE_EVENTS = [
   { name: 'Weekend workshop', category: 'event', duration_min: 180, price_paise: 150000, capacity: 20, slots: ['10:00'] },
-  { name: 'Evening music & bonfire', category: 'event', duration_min: 120, price_paise: 80000, child_paise: 40000, capacity: 40, slots: ['19:00'] },
+  { name: 'Evening music & bonfire', category: 'event', duration_min: 120, price_paise: 80000, child_paise: 40000, capacity: 40, slots: ['17:00'] },
 ];

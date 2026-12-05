@@ -70,7 +70,7 @@ export async function run(ctx, ev) {
         ${list.map((a) => `<tr data-act="${esc(a.id)}"><td><b>${esc(a.name)}</b><div class="ns-muted" style="font-size:11.5px">${esc(CAT[a.category] || a.category)} · ${a.duration_min} min</div></td>
             <td>${esc(a.slots.join(', '))}</td><td style="text-align:right">${rupees(a.price_paise)}</td><td style="text-align:right">${rupees(a.child_paise)}</td>
             <td>${a.capacity || 'No limit'}</td><td>${a.is_active ? '<span class="ns-pill green">Yes</span>' : '<span class="ns-pill grey">Hidden</span>'}</td>
-            <td class="ns-sticky-end" style="text-align:right;white-space:nowrap">${boss ? '<button type="button" class="ns-btn-ghost" data-edit style="height:30px;font-size:12px">Edit</button> <button type="button" class="ns-btn-ghost" data-del style="height:30px;font-size:12px;color:#B23A3A">Remove</button>' : ''}</td></tr>`).join('')
+            <td class="ns-sticky-end" style="text-align:right;white-space:nowrap">${boss ? '<button type="button" class="ns-btn-ghost" data-edit style="height:30px;font-size:12px">Edit</button> <button type="button" class="ns-btn-ghost" data-move style="height:30px;font-size:12px">${ev ? 'Move to Activities' : 'Move to Events'}</button> <button type="button" class="ns-btn-ghost" data-del style="height:30px;font-size:12px;color:#B23A3A">Remove</button>' : ''}</td></tr>`).join('')
           || '<tr><td colspan="7" class="ns-empty">No activities yet.</td></tr>'}</tbody></table></div></div>`);
   }
 
@@ -127,13 +127,17 @@ export async function run(ctx, ev) {
       ${field('Length (minutes)', `<input class="ns-input" name="dur" type="number" min="5" max="1440" value="${a?.duration_min || 60}">`)}
       ${field('Price per adult (₹)', `<input class="ns-input" name="price" inputmode="decimal" value="${a ? a.price_paise / 100 : ''}">`)}
       ${field('Price per child (₹)', `<input class="ns-input" name="child" inputmode="decimal" value="${a ? a.child_paise / 100 : 0}">`)}
-      ${field('Start times', `<input class="ns-input" name="slots" value="${esc((a?.slots || ['10:00', '16:00']).join(', '))}" placeholder="07:00, 16:30">`, 'Separate with commas, 24-hour time.')}
+      ${field('Start times', `<input class="ns-input" name="slots" value="${esc((a?.slots || (ev ? ['10:00', '14:00'] : ['10:00', '16:00'])).join(', '))}" placeholder="${ev ? '10:00, 14:00' : '07:00, 16:30'}">`, ev ? 'Separate with commas, 24-hour time, from 10:00 to 18:00.' : 'Separate with commas, 24-hour time.')}
       ${field('People per slot', `<input class="ns-input" name="cap" type="number" min="0" max="500" value="${a?.capacity ?? 10}">`, '0 = no limit')}
       <label style="grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="active" ${!a || a.is_active ? 'checked' : ''}> Offered (shown when booking)</label></div>`,
     actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', onClick: async (el) => {
       const v = (n) => el.querySelector(`[name=${n}]`);
       const money = (n) => (v(n).value.trim() ? toPaise(v(n).value) : 0);
       if (Number.isNaN(money('price')) || Number.isNaN(money('child'))) throw new Error('Enter prices in rupees, e.g. 1200.');
+      if (ev) {
+        const bad = v('slots').value.split(/[,\s]+/).filter(Boolean).map((x) => (/^\d:\d\d$/.test(x) ? '0' + x : x)).find((x) => !/^\d\d:\d\d$/.test(x) || x < '10:00' || x > '18:00');
+        if (bad) throw new Error(`Event start times must be between 10:00 and 18:00 (${bad} is not).`);
+      }
       await rpc('activity_save', { p_property: ctx.property_id, p: { id: a?.id || null, name: v('name').value.trim(), category: ev ? 'event' : v('cat').value, duration_min: Number(v('dur').value) || 60,
         price_paise: money('price'), child_paise: money('child'), capacity: Number(v('cap').value) || 0,
         slots: v('slots').value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean).map((x) => (/^\d:\d\d$/.test(x) ? '0' + x : x)), is_active: v('active').checked } });
@@ -161,6 +165,13 @@ export async function run(ctx, ev) {
     }
     const row = e.target.closest('[data-act]'); if (!row) return; const a = list.find((x) => x.id === row.dataset.act);
     if (e.target.closest('[data-edit]')) editAct(a);
+    if (e.target.closest('[data-move]')) {
+      try {
+        const slots = ev ? a.slots : a.slots.map((s) => (s < '10:00' ? '10:00' : s > '18:00' ? '18:00' : s)).filter((s, i, arr) => arr.indexOf(s) === i);
+        await rpc('activity_save', { p_property: ctx.property_id, p: { ...a, category: ev ? 'leisure' : 'event', slots } });
+        toast(ev ? 'Moved to Activities.' : 'Moved to Events (start times kept within 10:00–18:00).'); await load();
+      } catch (err) { toast(err.message, { error: true }); }
+    }
     if (e.target.closest('[data-del]')) modal({ title: `Remove ${N}`, width: 420, body: `<p style="margin:0;font-size:14px">Remove <b>${esc(a.name)}</b>? Past bookings keep its name.</p>`,
       actions: [{ label: 'Cancel' }, { label: 'Remove', kind: 'danger', onClick: async () => { await rpc('activity_delete', { p_id: a.id }); toast(NC + ' removed.'); await load(); } }] });
   });
