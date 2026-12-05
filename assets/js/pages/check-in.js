@@ -32,10 +32,9 @@ page('checkin', async (ctx) => {
   content(`
     <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
       <div class="ns-card" style="display:flex;flex-direction:column;gap:16px">
-        <div class="ns-h3">Guest details</div>
-        ${draftEnabled ? `<div hidden><div class="ns-help" id="draft-status" role="status">${esc(draftError || (draft ? 'Unfinished booking restored from your account.' : 'Guest and stay details are saved to your account as a draft.'))}</div>
-          <div class="ns-help">Drafts sync to your account on other devices. ID numbers and photos, payment details, notes and other guests are not saved in the draft.</div>
-          <button type="button" class="ns-btn-ghost" id="discard-draft" style="align-self:flex-start">Discard saved draft</button></div>` : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div class="ns-h3">Guest details</div>
+          ${draftEnabled ? '<button type="button" class="ns-btn-ghost" id="discard-draft" style="height:32px">Remove draft guest</button>' : ''}</div>
+        ${draftEnabled ? `<div hidden><div class="ns-help" id="draft-status" role="status">${esc(draftError || (draft ? 'Unfinished booking restored from your account.' : 'Guest and stay details are saved to your account as a draft.'))}</div></div>` : ''}
         <div id="returning" hidden></div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
@@ -126,7 +125,7 @@ page('checkin', async (ctx) => {
     root.addEventListener('change', changed);
     onPageLeave(() => { root.removeEventListener('input', changed); root.removeEventListener('change', changed); draftSync.flush(); });
     $('#discard-draft').addEventListener('click', async () => {
-      if (!await confirmDialog('Discard booking draft', 'Remove the saved draft and start a new booking?', { confirmLabel: 'Discard', danger: true })) return;
+      if (!await confirmDialog('Remove draft guest', 'Clear the guest and stay details saved in this draft and start a new booking?', { confirmLabel: 'Remove', danger: true })) return;
       try { await draftSync.clear(); location.reload(); }
       catch (e) { toast(`Could not discard draft: ${e.message}`, { error: true }); }
     });
