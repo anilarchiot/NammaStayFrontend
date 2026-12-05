@@ -49,16 +49,16 @@ function section(sched, days, cols, month, ev) {
     return `<div class="cal-cell" style="grid-row:1;grid-column:${i + 1};display:flex;align-items:center;justify-content:center">
       <a href="${page}.html?day=${days[i]}" class="ns-pill ${cls}" title="${esc(r.name)} · ${esc(r.slot)} · ${n} booked${r.capacity ? ` of ${r.capacity}` : ''}">${txt}</a></div>`;
   };
-  return `<div class="ns-card" style="padding:var(--sp-card);overflow-x:auto;margin-top:16px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-      <div class="ns-h3">${ev ? 'Events' : 'Activities'}</div><a class="ns-btn-ghost" href="${page}.html" style="height:32px">Open ${page}</a></div>
+  return `<details class="ns-card cal-extra" open style="padding:var(--sp-card);overflow-x:auto;margin-top:16px">
+    <summary style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;cursor:pointer;list-style:none">
+      <div class="ns-h3">${ev ? 'Events' : 'Activities'} <span class="ns-muted">(${list.length}) ▾</span></div><a class="ns-btn-ghost" href="${page}.html" style="height:32px">Open ${page}</a></summary>
     <div class="cal-scroll"><div style="min-width:${month ? 140 + days.length * 28 : 760}px">
       ${list.map((r) => `<div style="display:grid;grid-template-columns:140px 1fr;align-items:center;border-top:1px solid #F3EFE1">
         <div class="cal-bed"><span class="cal-bed-ico" aria-hidden="true">🌿</span><span>${esc(r.name)} · ${esc(r.slot)}</span></div>
         <div class="row cal-row" style="position:relative;${cols}">${r.cells.map((n, i) => cell(r, n, i)).join('')}</div></div>`).join('')}
     </div></div>
     <div class="cal-legend"><span>Number = people booked${list.some((r) => r.capacity) ? ' / seats' : ''}. Tap a number to open that day.</span></div>
-  </div>`;
+  </details>`;
 }
 
 page('calendar', async (ctx) => {

@@ -81,12 +81,16 @@ export async function run(ctx, ev) {
     if (!acts.length) { toast(`Add ${ev ? 'an event' : 'an activity'} first (Your ${Np}, below).`, { error: true }); return; }
     const who = [...g.stays.map((s) => [`b:${s.booking_id}`, `${s.guest} · ${s.room} · ${s.unit}${s.package ? ` · ${s.package}` : ''}`]),
       ...g.visits.map((v) => [`v:${v.day_visit_id}`, `${v.guest} · Day visit ${v.code}`])];
-    if (!who.length) { toast('No guests are staying and no day visitors are booked on this day.', { error: true }); return; }
+    const passes = (await rpc('dayout_packages_list', { p_property: ctx.property_id }).catch(() => [])).filter((x) => x.is_active !== false);
+    who.push(['w:new', '+ Walk-in guest (not staying)']);
     const preWho = pre.booking ? `b:${pre.booking}` : forBooking && who.some(([k]) => k === `b:${forBooking}`) ? `b:${forBooking}` : who[0][0];
     const m = modal({
       title: `Book ${ev ? 'an event' : 'an activity'} · ${fmtDay(d + 'T12:00:00+05:30')}`, width: 560,
       body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div style="grid-column:1/-1">${field('Guest', `<select class="ns-input" name="who">${options(who, preWho)}</select>`)}</div>
+        <div id="a-walk" style="grid-column:1/-1;display:none;grid-template-columns:1fr 1fr;gap:12px">
+          ${field('Walk-in name', '<input class="ns-input" name="wname" maxlength="80" placeholder="Guest name">')}${field('Phone (optional)', '<input class="ns-input" name="wphone" inputmode="tel" maxlength="16">')}
+          <div style="grid-column:1/-1">${field('Day pass for the visit', `<select class="ns-input" name="wpass">${options(passes.map((x) => [x.id, `${x.name} · ${rupees(x.adult_paise)}/adult`]), passes[0]?.id)}</select>`, 'Walk-ins are recorded as a day visit, so pick the day pass they pay for.')}</div></div>
         ${field('Activity', `<select class="ns-input" name="act">${options(acts.map((a) => [a.id, a.name]), pre.act || acts[0].id)}</select>`)}
         ${field('Start time', '<select class="ns-input" name="slot"></select>')}
         ${field('Adults', '<input class="ns-input" name="ad" type="number" min="0" max="500" value="1">')}
@@ -94,8 +98,13 @@ export async function run(ctx, ev) {
         <div style="grid-column:1/-1">${field('Note', '<input class="ns-input" name="note" maxlength="200" placeholder="e.g. couple massage, vegetarian">')}</div>
         <div style="grid-column:1/-1" class="ns-muted" id="a-price" ></div></div>`,
       actions: [{ label: 'Cancel' }, { label: 'Book', kind: 'primary', onClick: async (el) => {
-        const v = (n) => el.querySelector(`[name=${n}]`).value; const [kind, id] = v('who').split(':');
-        const r = await rpc('activity_book', { p_property: ctx.property_id, p: { activity_id: v('act'), day: d, slot: v('slot'), persons: Number(v('ad')), children: Number(v('ch')), note: v('note'),
+        const v = (n) => el.querySelector(`[name=${n}]`).value;         let [kind, id] = v('who').split(':');
+                if (kind === 'w') {
+                  if (v('wname').trim().length < 2) throw new Error('Enter the walk-in guest\u2019s name.');
+                  if (!v('wpass')) throw new Error('Add a day pass under Day visitors first.');
+                  const dv = await rpc('day_visit_save', { p_property: ctx.property_id, p: { package_id: v('wpass'), guest: v('wname').trim(), phone: v('wphone').trim(), adults: Math.max(1, Number(v('ad'))), children: Number(v('ch')) || 0, visit_date: d, arrived: d === ymd(), payment: null } });
+                  kind = 'v'; id = dv.id;
+                }        const r = await rpc('activity_book', { p_property: ctx.property_id, p: { activity_id: v('act'), day: d, slot: v('slot'), persons: Number(v('ad')), children: Number(v('ch')), note: v('note'),
           booking_id: kind === 'b' ? id : null, day_visit_id: kind === 'v' ? id : null } });
         toast(r.included ? 'Booked — included in their package.' : `Booked — ${rupees(r.amount_paise)} ${kind === 'b' ? 'added to their bill' : 'added to the day visit'}.`);
         await load();
@@ -108,6 +117,7 @@ export async function run(ctx, ev) {
         return `<option value="${esc(s)}" ${s === pre.slot ? 'selected' : ''} ${left !== null && left <= 0 ? 'disabled' : ''}>${esc(s)}${left === null ? '' : left <= 0 ? ' — full' : ` — ${left} left`}</option>`; }).join('');
       const [kind, id] = v('who').value.split(':'); const st = kind === 'b' ? g.stays.find((x) => x.booking_id === id) : g.visits.find((x) => x.day_visit_id === id);
       if (st && !v('ad').dataset.typed) { v('ad').value = st.adults; v('ch').value = st.children; }
+      el.querySelector('#a-walk').style.display = kind === 'w' ? 'grid' : 'none';
       const incl = kind === 'b' && st?.included?.includes(a.id);
       $('#a-price').innerHTML = incl ? `<b style="color:#157A56">Included in ${esc(st.package)}</b> — no charge (once).`
         : `${rupees(a.price_paise * Number(v('ad').value || 0) + a.child_paise * Number(v('ch').value || 0))} ${kind === 'b' ? 'will be added to the room bill' : 'will be added to the day visit'}.`;
