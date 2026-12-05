@@ -70,7 +70,7 @@ export async function run(ctx, ev) {
         ${list.map((a) => `<tr data-act="${esc(a.id)}"><td><b>${esc(a.name)}</b><div class="ns-muted" style="font-size:11.5px">${esc(CAT[a.category] || a.category)} · ${a.duration_min} min</div></td>
             <td>${esc(a.slots.join(', '))}</td><td style="text-align:right">${rupees(a.price_paise)}</td><td style="text-align:right">${rupees(a.child_paise)}</td>
             <td>${a.capacity || 'No limit'}</td><td>${a.is_active ? '<span class="ns-pill green">Yes</span>' : '<span class="ns-pill grey">Hidden</span>'}</td>
-            <td class="ns-sticky-end" style="text-align:right;white-space:nowrap">${boss ? '<button type="button" class="ns-btn-ghost" data-edit style="height:30px;font-size:12px">Edit</button> <button type="button" class="ns-btn-ghost" data-move style="height:30px;font-size:12px">${ev ? 'Move to Activities' : 'Move to Events'}</button> <button type="button" class="ns-btn-ghost" data-del style="height:30px;font-size:12px;color:#B23A3A">Remove</button>' : ''}</td></tr>`).join('')
+            <td class="ns-sticky-end" style="text-align:right;white-space:nowrap">${boss ? `<button type="button" class="ns-btn-ghost" data-edit style="height:30px;font-size:12px">Edit</button> <button type="button" class="ns-btn-ghost" data-move style="height:30px;font-size:12px">${ev ? 'Move to Activities' : 'Move to Events'}</button> <button type="button" class="ns-btn-ghost" data-del style="height:30px;font-size:12px;color:#B23A3A">Remove</button>` : ''}</td></tr>`).join('')
           || '<tr><td colspan="7" class="ns-empty">No activities yet.</td></tr>'}</tbody></table></div></div>`);
   }
 
