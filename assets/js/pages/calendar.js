@@ -31,6 +31,7 @@ async function activityStrip(propertyId, days, cols, month) {
   return section(sched, days, cols, month, false) + section(sched, days, cols, month, true);
 }
 
+const hr = (s) => { const [h, m] = s.split(':'); return `${s}–${String((Number(h) + 1) % 24).padStart(2, '0')}:${m}`; };
 function section(sched, days, cols, month, ev) {
   const rows = new Map();                         // "activityId|slot" → { name, slot, capacity, by day }
   sched.forEach((s, i) => (s?.activities || []).filter((a) => (a.category === 'event') === ev).forEach((a) => a.slots.forEach((sl) => {
@@ -47,14 +48,14 @@ function section(sched, days, cols, month, ev) {
     const cls = !n ? 'grey' : left !== null && left <= 0 ? 'red' : left !== null && left <= 2 ? 'amber' : 'green';
     const txt = r.capacity ? `${n}/${r.capacity}` : String(n);
     return `<div class="cal-cell" style="grid-row:1;grid-column:${i + 1};display:flex;align-items:center;justify-content:center">
-      <a href="${page}.html?day=${days[i]}" class="ns-pill ${cls}" title="${esc(r.name)} · ${esc(r.slot)} · ${n} booked${r.capacity ? ` of ${r.capacity}` : ''}">${txt}</a></div>`;
+      <a href="${page}.html?day=${days[i]}" class="ns-pill ${cls}" title="${esc(r.name)} · ${esc(hr(r.slot))} · ${n} booked${r.capacity ? ` of ${r.capacity}` : ''}">${txt}</a></div>`;
   };
   return `<details class="ns-card cal-extra" open style="padding:var(--sp-card);overflow-x:auto;margin-top:16px">
     <summary style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;cursor:pointer;list-style:none">
       <div class="ns-h3">${ev ? 'Events' : 'Activities'} <span class="ns-muted">(${list.length}) ▾</span></div><a class="ns-btn-ghost" href="${page}.html" style="height:32px">Open ${page}</a></summary>
     <div class="cal-scroll"><div style="min-width:${month ? 140 + days.length * 28 : 760}px">
       ${list.map((r) => `<div style="display:grid;grid-template-columns:140px 1fr;align-items:center;border-top:1px solid #F3EFE1">
-        <div class="cal-bed"><span class="cal-bed-ico" aria-hidden="true">🌿</span><span>${esc(r.name)} · ${esc(r.slot)}</span></div>
+        <div class="cal-bed"><span class="cal-bed-ico" aria-hidden="true">🌿</span><span>${esc(r.name)} · ${esc(hr(r.slot))}</span></div>
         <div class="row cal-row" style="position:relative;${cols}">${r.cells.map((n, i) => cell(r, n, i)).join('')}</div></div>`).join('')}
     </div></div>
     <div class="cal-legend"><span>Number = people booked${list.some((r) => r.capacity) ? ' / seats' : ''}. Tap a number to open that day.</span></div>

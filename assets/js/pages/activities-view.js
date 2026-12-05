@@ -5,6 +5,7 @@ import { ACT_CATS } from './resort.js';
 import { isVenue, VENUE_ACTIVITIES, VENUE_EVENTS } from '../venue-preset.js';
 
 const CAT = Object.fromEntries(ACT_CATS);
+const rng = (s) => { const [h, m] = s.split(':'); return `${s}–${String((Number(h) + 1) % 24).padStart(2, '0')}:${m}`; };
 const ST = { booked: ['Booked', 'blue'], done: ['Done', 'green'], cancelled: ['Cancelled', 'grey'], no_show: ['No-show', 'red'] };
 
 // ev = true → the Events page (category "event"); false → Activities (everything else).
@@ -41,7 +42,7 @@ export async function run(ctx, ev) {
     const slotHtml = (a, s) => {
       const left = a.capacity ? a.capacity - s.taken : null;
       return `<div class="rs-slot">
-        <div class="rs-slot-head"><b>${esc(s.slot)}</b><span class="ns-pill ${left === null ? 'grey' : left <= 0 ? 'red' : left <= 2 ? 'amber' : 'green'}">${left === null ? `${s.taken} booked` : left <= 0 ? 'Full' : `${left} left`}</span>
+        <div class="rs-slot-head"><b>${esc(rng(s.slot))}</b><span class="ns-pill ${left === null ? 'grey' : left <= 0 ? 'red' : left <= 2 ? 'amber' : 'green'}">${left === null ? `${s.taken} booked` : left <= 0 ? 'Full' : `${left} left`}</span>
           ${staff && (left === null || left > 0) ? `<button type="button" class="ns-btn-ghost" data-book="${esc(a.id)}|${esc(s.slot)}" style="height:28px;font-size:12px;margin-left:auto">+ Book</button>` : ''}</div>
         ${s.bookings.map((b) => { const [sl, sc] = ST[b.status]; return `<div class="rs-bk${b.status === 'cancelled' ? ' is-off' : ''}">
             <div style="min-width:0"><b>${esc(b.guest)}</b> <span class="ns-muted">· ${b.persons + b.children} ${b.persons + b.children === 1 ? 'person' : 'people'}${b.where ? ` · ${esc(b.where)}` : ''}</span>
@@ -66,9 +67,9 @@ export async function run(ctx, ev) {
         <div style="padding:18px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
           <div><div class="ns-h3">Your ${Np}</div><div class="ns-muted">Start times, price per person and how many fit in one slot. Booked for a room guest, the price goes on their bill.</div></div>
           ${boss ? `<span style="display:flex;gap:8px">${list.length ? '' : '<button type="button" class="ns-btn-ghost" id="a-suggest">Add examples</button>'}<button type="button" class="ns-btn" id="a-add">+ Add ${N}</button></span>` : ''}</div>
-        <div style="overflow-x:auto"><table class="ns-table" style="min-width:640px"><thead><tr><th>${NC}</th><th>Start times</th><th style="text-align:right">Adult</th><th style="text-align:right">Child</th><th>Per slot</th><th>Offered</th><th class="ns-sticky-end"><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        <div style="overflow-x:auto"><table class="ns-table" style="min-width:640px"><thead><tr><th>${NC}</th><th>Slots</th><th style="text-align:right">Adult</th><th style="text-align:right">Child</th><th>Per slot</th><th>Offered</th><th class="ns-sticky-end"><span class="sr-only">Actions</span></th></tr></thead><tbody>
         ${list.map((a) => `<tr data-act="${esc(a.id)}"><td><b>${esc(a.name)}</b><div class="ns-muted" style="font-size:11.5px">${esc(CAT[a.category] || a.category)} · ${a.duration_min} min</div></td>
-            <td>${esc(a.slots.join(', '))}</td><td style="text-align:right">${rupees(a.price_paise)}</td><td style="text-align:right">${rupees(a.child_paise)}</td>
+            <td>${esc(a.slots.map(rng).join(', '))}</td><td style="text-align:right">${rupees(a.price_paise)}</td><td style="text-align:right">${rupees(a.child_paise)}</td>
             <td>${a.capacity || 'No limit'}</td><td>${a.is_active ? '<span class="ns-pill green">Yes</span>' : '<span class="ns-pill grey">Hidden</span>'}</td>
             <td class="ns-sticky-end" style="text-align:right;white-space:nowrap">${boss ? `<button type="button" class="ns-btn-ghost" data-edit style="height:30px;font-size:12px">Edit</button> <button type="button" class="ns-btn-ghost" data-move style="height:30px;font-size:12px">${ev ? 'Move to Activities' : 'Move to Events'}</button> <button type="button" class="ns-btn-ghost" data-del style="height:30px;font-size:12px;color:#B23A3A">Remove</button>` : ''}</td></tr>`).join('')
           || '<tr><td colspan="7" class="ns-empty">No activities yet.</td></tr>'}</tbody></table></div></div>`);
@@ -92,7 +93,7 @@ export async function run(ctx, ev) {
           ${field('Walk-in name', '<input class="ns-input" name="wname" maxlength="80" placeholder="Guest name">')}${field('Phone (optional)', '<input class="ns-input" name="wphone" inputmode="tel" maxlength="16">')}
           <div style="grid-column:1/-1">${field('Day pass for the visit', `<select class="ns-input" name="wpass">${options([...passes.map((x) => [x.id, `${x.name} · ${rupees(x.adult_paise)}/adult`]), ['none', 'Activity only (no entry fee)']], passes[0]?.id || 'none')}</select>`, 'Walk-ins are recorded as a day visit. Choose Activity only if they pay just for this booking.')}</div></div>
         ${field('Activity', `<select class="ns-input" name="act">${options(acts.map((a) => [a.id, a.name]), pre.act || acts[0].id)}</select>`)}
-        ${field('Start time', '<select class="ns-input" name="slot"></select>')}
+        ${field('Slot', '<select class="ns-input" name="slot"></select>')}
         ${field('Adults', '<input class="ns-input" name="ad" type="number" min="0" max="500" value="1">')}
         ${field('Children', '<input class="ns-input" name="ch" type="number" min="0" max="500" value="0">')}
         <div style="grid-column:1/-1">${field('Note', '<input class="ns-input" name="note" maxlength="200" placeholder="e.g. couple massage, vegetarian">')}</div>
@@ -118,7 +119,7 @@ export async function run(ctx, ev) {
     const sync = () => {
       const a = acts.find((x) => x.id === v('act').value); const sch = data.activities.find((x) => x.id === a.id);
       v('slot').innerHTML = a.slots.map((s) => { const t = sch?.slots.find((x) => x.slot === s)?.taken || 0; const left = a.capacity ? a.capacity - t : null;
-        return `<option value="${esc(s)}" ${s === pre.slot ? 'selected' : ''} ${left !== null && left <= 0 ? 'disabled' : ''}>${esc(s)}${left === null ? '' : left <= 0 ? ' — full' : ` — ${left} left`}</option>`; }).join('');
+        return `<option value="${esc(s)}" ${s === pre.slot ? 'selected' : ''} ${left !== null && left <= 0 ? 'disabled' : ''}>${esc(rng(s))}${left === null ? '' : left <= 0 ? ' — full' : ` — ${left} left`}</option>`; }).join('');
       const [kind, id] = v('who').value.split(':'); const st = kind === 'b' ? g.stays.find((x) => x.booking_id === id) : g.visits.find((x) => x.day_visit_id === id);
       if (st && !v('ad').dataset.typed) { v('ad').value = st.adults; v('ch').value = st.children; }
       el.querySelector('#a-walk').style.display = kind === 'w' ? 'grid' : 'none';
@@ -138,7 +139,7 @@ export async function run(ctx, ev) {
     const hh = (h) => String(h).padStart(2, '0') + ':00';
     const chosen = a?.slots || (ev ? ['10:00', '14:00'] : ['10:00', '16:00']);
     const times = [...new Set([...hours.map(hh), ...chosen])].sort();
-    const chip = (s) => `<button type="button" data-slot="${s}" aria-pressed="${chosen.includes(s)}" style="padding:6px 12px;border-radius:999px;border:1px solid #E6DFC8;background:${chosen.includes(s) ? '#1E9E6A' : '#fff'};color:${chosen.includes(s) ? '#fff' : 'inherit'};font:inherit;font-size:var(--fs-small);font-weight:var(--fw-strong);cursor:pointer">${s}</button>`;
+    const chip = (s) => `<button type="button" data-slot="${s}" aria-pressed="${chosen.includes(s)}" style="padding:6px 12px;border-radius:999px;border:1px solid #E6DFC8;background:${chosen.includes(s) ? '#1E9E6A' : '#fff'};color:${chosen.includes(s) ? '#fff' : 'inherit'};font:inherit;font-size:var(--fs-small);font-weight:var(--fw-strong);cursor:pointer">${rng(s)}</button>`;
     const m = modal({
     title: a ? `Edit ${N}` : `New ${N}`, width: 560,
     body: `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -148,14 +149,14 @@ export async function run(ctx, ev) {
       ${ev ? field('People per slot', `<input class="ns-input" name="cap" type="number" min="0" max="500" value="${a?.capacity ?? 10}">`, '0 = no limit') : ''}
       ${field('Price per adult (₹)', `<input class="ns-input" name="price" inputmode="decimal" value="${a ? a.price_paise / 100 : ''}">`)}
       ${field('Price per child (₹)', `<input class="ns-input" name="child" inputmode="decimal" value="${a && a.child_paise ? a.child_paise / 100 : ''}" placeholder="Optional">`)}
-      <div style="grid-column:1/-1">${field('Start times', `<input type="hidden" name="slots" value="${esc(chosen.join(', '))}"><div id="a-chips" style="display:flex;flex-wrap:wrap;gap:8px">${times.map(chip).join('')}</div>`, ev ? 'Tap the hours it starts, from 10:00 to 18:00.' : 'Tap the hours it starts.')}</div>
+      <div style="grid-column:1/-1">${field('Slots', `<input type="hidden" name="slots" value="${esc(chosen.join(', '))}"><div id="a-chips" style="display:flex;flex-wrap:wrap;gap:8px">${times.map(chip).join('')}</div>`, ev ? 'Tap the one-hour slots you offer, 10:00 to 18:00.' : 'Tap the one-hour slots you offer.')}</div>
       ${ev ? '' : field('People per slot', `<input class="ns-input" name="cap" type="number" min="0" max="500" value="${a?.capacity ?? 10}">`, '0 = no limit')}
       <label style="grid-column:1/-1;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" name="active" ${!a || a.is_active ? 'checked' : ''}> Offered (shown when booking)</label></div>`,
     actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', onClick: async (el) => {
       const v = (n) => el.querySelector(`[name=${n}]`);
       const money = (n) => (v(n).value.trim() ? toPaise(v(n).value) : 0);
       if (Number.isNaN(money('price')) || Number.isNaN(money('child'))) throw new Error('Enter prices in rupees, e.g. 1200.');
-      if (!v('slots').value.trim()) throw new Error('Tap at least one start time.');
+      if (!v('slots').value.trim()) throw new Error('Tap at least one slot.');
       await rpc('activity_save', { p_property: ctx.property_id, p: { id: a?.id || null, name: v('name').value.trim(), category: ev ? 'event' : v('cat').value, duration_min: Number(v('dur').value) || 60,
         price_paise: money('price'), child_paise: money('child'), capacity: Number(v('cap').value) || 0,
         slots: v('slots').value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean), is_active: v('active').checked } });
