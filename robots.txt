@@ -4,5 +4,6 @@ Allow: /index.html
 Allow: /terms.html
 Allow: /privacy.html
 Allow: /refund.html
+Allow: /contact.html
 Allow: /assets/
 Disallow: /
