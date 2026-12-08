@@ -1280,6 +1280,7 @@ button.ivs-ms:hover{box-shadow:0 0 0 2px #1C9A6C inset}
 .bl-count{font-size:12.5px;font-weight:700;color:#6B7280;white-space:nowrap}
 .bl-tools-r{display:flex;gap:6px;margin-left:auto}
 .bl-group{display:flex;flex-direction:column;gap:8px}
+.cal-scroll .bl-group + .bl-group{margin-top:10px}
 .bl-group-h{display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#FAFAF7;font:inherit;font-size:13px;font-weight:800;color:#101A3D;text-align:left;cursor:pointer}
 .bl-group-h:hover{background:#F5F1E3}
 .bl-group-n{margin-left:auto;font-size:12px;font-weight:700;color:#6B7280}
