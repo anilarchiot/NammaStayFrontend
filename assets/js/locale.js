@@ -62,6 +62,8 @@
   function getLanguage() { var l = read('ns.lang'); return BY_CODE[l] ? l : 'en'; }
   function chosenLanguage() { return BY_CODE[read('ns.lang')] ? read('ns.lang') : ''; }
   function isPublic() { return PUBLIC_PAGES.indexOf(location.pathname.split('/').pop()) >= 0; }
+  // Google Translate runs everywhere except the pages where a password is typed.
+  function canGoogle() { return !/^(login|signup|admin-login)(\.html)?$/.test(location.pathname.split('/').pop()); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function currencyModule() { return import(base + 'js/currency.js'); }
 
@@ -259,7 +261,7 @@
     protectNames();
     deviceTranslator(lang, false).then(function (t) {
       if (t) startDevice(t, lang);
-      else if (isPublic()) startGoogle(lang);
+      else if (canGoogle()) startGoogle(lang);
       else setGoogleCookie('');
     });
   }
@@ -403,7 +405,7 @@
       var l = langSel.value;
       var msg = '';
       if (l !== 'en' && !('Translator' in self)) {
-        msg = isPublic() ? 'Translated by Google Translate.' : 'Menus and buttons are translated. For the whole app, use Chrome or Edge on a computer.';
+        msg = canGoogle() ? 'Translated by Google Translate.' : 'Menus and buttons are translated. For the whole app, use Chrome or Edge on a computer.';
       }
       note.textContent = msg; note.hidden = !msg;
     }
