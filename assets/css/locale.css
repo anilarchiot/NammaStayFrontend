@@ -11,8 +11,22 @@
 .ns-locale-title{margin:0 0 2px;font-family:var(--font-head);font-size:var(--fs-h3);font-weight:var(--fw-heading);line-height:var(--lh-heading);letter-spacing:-.01em}
 .ns-locale-where{margin:0 0 12px;color:#5E6678;font-size:var(--fs-label)}
 .ns-locale-field{display:grid;gap:5px;margin:10px 0 0;font-size:var(--fs-label);font-weight:var(--fw-strong)}
-.ns-locale-field select{width:100%;height:42px;padding:0 10px;border:1px solid #E7DFC7;border-radius:10px;background:#fff;color:#101A3D;font-family:var(--font-body);font-size:var(--fs-input);font-weight:var(--fw-body);cursor:pointer}
+.ns-locale-field select{width:100%;height:42px;padding:0 10px;border:1px solid #E7DFC7;border-radius:10px;background:#fff;color:#101A3D;font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-strong);cursor:pointer}
+.ns-locale-field option{font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-strong)}
 .ns-locale-field select:focus-visible{outline:3px solid rgba(28,154,108,.35);outline-offset:1px}
+/* Chrome/Edge 135+: style the open list like the pop-up instead of the system menu. */
+@supports (appearance:base-select){
+  .ns-locale-field select,.ns-locale-field select::picker(select){appearance:base-select}
+  .ns-locale-field select{display:flex;align-items:center}
+  .ns-locale-field select::picker-icon{color:#5E6678}
+  .ns-locale-field select::picker(select){margin-top:4px;padding:6px;max-height:min(320px,60vh);border:1px solid #E7DFC7;border-radius:12px;background:#FFFDF6;box-shadow:0 16px 36px rgba(14,27,61,.16)}
+  .ns-locale-field option{padding:8px 10px;border-radius:8px;color:#101A3D}
+  .ns-locale-field option:hover,.ns-locale-field option:focus-visible{background:#EEF7F2}
+  .ns-locale-field option:checked{background:#1C9A6C;color:#fff}
+  .ns-locale-field option::checkmark{display:none}
+}
+/* Phones: 16px stops iOS zooming into the field. */
+@media (max-width:640px){.ns-locale-field select{font-size:var(--fs-input)}}
 .ns-locale-note,.ns-locale-rate{margin:10px 0 0;color:#5E6678;font-size:var(--fs-kicker)}
 .ns-locale-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .ns-locale-actions button{height:40px;padding:0 14px;border-radius:10px;font-family:var(--font-body);font-size:var(--fs-label);font-weight:var(--fw-heading);cursor:pointer}
@@ -39,6 +53,13 @@
 .ns-topbar-actions .ns-locale-field{font-size:var(--fs-label);font-weight:var(--fw-strong);color:var(--cream,#FFF8EA)}
 .ns-topbar-actions .ns-locale-field select{height:40px;border-color:#2A3963;border-radius:7px;background:#1B2B55;color:var(--cream,#FFF8EA);font-size:var(--fs-label);font-weight:var(--fw-strong);color-scheme:dark}
 .ns-topbar-actions .ns-locale-field select option{background:#15244A;color:var(--cream,#FFF8EA)}
+@supports (appearance:base-select){
+  .ns-topbar-actions .ns-locale-field select::picker(select){border-color:#2A3963;background:#15244A;box-shadow:0 12px 32px rgba(14,27,61,.3)}
+  .ns-topbar-actions .ns-locale-field select::picker-icon{color:var(--nav-text,#AEB8D3)}
+  .ns-topbar-actions .ns-locale-field option{background:transparent}
+  .ns-topbar-actions .ns-locale-field option:hover,.ns-topbar-actions .ns-locale-field option:focus-visible{background:#22305A;color:#fff}
+  .ns-topbar-actions .ns-locale-field option:checked{background:#193D3B;color:#D8F5E8}
+}
 .ns-topbar-actions .ns-locale-note,.ns-topbar-actions .ns-locale-rate{color:var(--nav-text,#AEB8D3);font-size:var(--fs-kicker)}
 .ns-topbar-actions .ns-locale-actions button{height:40px;border-radius:7px;font-size:var(--fs-label);font-weight:var(--fw-strong)}
 .ns-topbar-actions .ns-locale-cancel{border:1px solid #2A3963;color:var(--cream,#FFF8EA)}

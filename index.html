@@ -57,6 +57,9 @@
   .nav-links a:hover{color:var(--ink)}
   html:not([lang="en"]) .nav-links{gap:18px}
   html:not([lang="en"]) .nav-links a,html:not([lang="en"]) .signin{white-space:nowrap}
+  /* Translated button labels can be much longer than English: let them wrap inside the button */
+  html:not([lang="en"]) .btn{white-space:normal;height:auto;min-height:50px;padding-top:10px;padding-bottom:10px;text-align:center;line-height:1.25;overflow-wrap:break-word}
+  html:not([lang="en"]) .nav-cta .btn{white-space:nowrap;min-height:42px}
   .nav.nav-tight .nav-links{display:none}
   .nav-cta{margin-left:auto;display:flex;align-items:center;gap:10px}
   .nav-cta .btn{height:42px;padding:0 16px;font-size:14px}

@@ -65,7 +65,16 @@
   // Google Translate runs everywhere except the pages where a password is typed.
   function canGoogle() { return !/^(login|signup|admin-login)(\.html)?$/.test(location.pathname.split('/').pop()); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function currencyModule() { return import(base + 'js/currency.js'); }
+  // A copy of currency.js cached before this version lacks the newer helpers: fetch it again past the cache.
+  var currencyPromise = null;
+  function currencyModule() {
+    if (!currencyPromise) currencyPromise = import(base + 'js/currency.js').then(function (m) {
+      var ok = ['detectedCurrency', 'viewerCurrency', 'convertText', 'formatConverted', 'inrPerUnit', 'ratesUpdated']
+        .every(function (k) { return typeof m[k] === 'function'; });
+      return ok ? m : import(base + 'js/currency.js?v=' + Date.now());
+    });
+    return currencyPromise;
+  }
 
   /* ---------------------------------------------------------------- location */
   function loadGeo() {
