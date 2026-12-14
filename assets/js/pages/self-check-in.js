@@ -44,7 +44,7 @@ async function init() {
   if (NOT_CONNECTED) return stop('Online check-in is unavailable right now. Please check in at the front desk.');
 
   if (!uuidOk(token)) return stop('Please open the check-in link sent to you by the hostel.');
-  const top = document.querySelector('.ns-phone > div'); if (top && !top.querySelector('.ns-lang')) {
+  const top = document.querySelector('.ns-phone > div'); if (top && !top.querySelector('.ns-lang, .ns-locale')) {
     const w = top.firstElementChild; const sel = langPicker('margin-left:auto;height:30px;border-radius:8px;border:1px solid #2A3963;background:#15244A;color:#FBF3DE;font:600 12px Manrope,sans-serif;padding:0 6px');
     if (w) w.appendChild(sel);
   }

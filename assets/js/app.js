@@ -13,6 +13,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   document.addEventListener('change', function (e) {
     var sel = e.target;
     if (e.nsLangHandled || !sel || !sel.classList || !sel.classList.contains('ns-lang')) return;
+    if (window.NS_LOCALE) { window.NS_LOCALE.setLanguage(sel.value); return; }
     var langs = ['en', 'ta', 'kn', 'te', 'ml'];
     var l = langs.indexOf(sel.value) >= 0 ? sel.value : 'en';
     try {

@@ -279,11 +279,15 @@ export function permDefault(role, perm) {
 // ---------------------------------------------------------------- languages (Tamil, Kannada, Telugu, Malayalam)
 // Menus, buttons, labels and headings are translated; longer messages stay in English for now.
 const I18N = {"Dashboard": ["டாஷ்போர்டு", "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", "డ్యాష్‌బోర్డ్", "ഡാഷ്‌ബോർഡ്"], "Bookings": ["முன்பதிவுகள்", "ಬುಕಿಂಗ್‌ಗಳು", "బుకింగ్‌లు", "ബുക്കിംഗുകൾ"], "Calendar": ["நாள்காட்டி", "ಕ್ಯಾಲೆಂಡರ್", "క్యాలెండర్", "കലണ്ടർ"], "Guests": ["விருந்தினர்கள்", "ಅತಿಥಿಗಳು", "అతిథులు", "അതിഥികൾ"], "Check-in": ["செக்-இன்", "ಚೆಕ್-ಇನ್", "చెక్-ఇన్", "ചെക്ക്-ഇൻ"], "Rooms & beds": ["அறைகள் & படுக்கைகள்", "ಕೊಠಡಿಗಳು & ಹಾಸಿಗೆಗಳು", "గదులు & పడకలు", "മുറികളും കിടക്കകളും"], "Rooms": ["அறைகள்", "ಕೊಠಡಿಗಳು", "గదులు", "മുറികൾ"], "Payments": ["கட்டணங்கள்", "ಪಾವತಿಗಳು", "చెల్లింపులు", "പേയ്മെന്റുകൾ"], "Reports": ["அறிக்கைகள்", "ವರದಿಗಳು", "నివేదికలు", "റിപ്പോർട്ടുകൾ"], "Settings": ["அமைப்புகள்", "ಸೆಟ್ಟಿಂಗ್‌ಗಳು", "సెట్టింగ్‌లు", "ക്രമീകരണങ്ങൾ"], "Sign out": ["வெளியேறு", "ಸೈನ್ ಔಟ್", "సైన్ అవుట్", "സൈൻ ഔട്ട്"], "Guest profile": ["விருந்தினர் விவரம்", "ಅತಿಥಿ ಪ್ರೊಫೈಲ್", "అతిథి ప్రొఫైల్", "അതിഥി പ്രൊഫൈൽ"], "Save": ["சேமி", "ಉಳಿಸಿ", "సేవ్ చేయి", "സേവ് ചെയ്യുക"], "Save changes": ["மாற்றங்களைச் சேமி", "ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿ", "మార్పులను సేవ్ చేయి", "മാറ്റങ്ങൾ സേവ് ചെയ്യുക"], "Cancel": ["ரத்து", "ರದ್ದುಮಾಡಿ", "రద్దు చేయి", "റദ്ദാക്കുക"], "Close": ["மூடு", "ಮುಚ್ಚಿ", "మూసివేయి", "അടയ്ക്കുക"], "Delete": ["நீக்கு", "ಅಳಿಸಿ", "తొలగించు", "ഇല്ലാതാക്കുക"], "Edit": ["திருத்து", "ತಿದ್ದು", "సవరించు", "എഡിറ്റ് ചെയ്യുക"], "Open": ["திற", "ತೆರೆಯಿರಿ", "తెరువు", "തുറക്കുക"], "Remove": ["நீக்கு", "ತೆಗೆದುಹಾಕಿ", "తీసివేయి", "നീക്കം ചെയ്യുക"], "Download": ["பதிவிறக்கு", "ಡೌನ್‌ಲೋಡ್", "డౌన్‌లోడ్", "ഡൗൺലോഡ്"], "Print": ["அச்சிடு", "ಮುದ್ರಿಸಿ", "ముద్రించు", "പ്രിന്റ് ചെയ്യുക"], "Share": ["பகிர்", "ಹಂಚಿಕೊಳ್ಳಿ", "షేర్ చేయి", "പങ്കിടുക"], "Continue": ["தொடர்", "ಮುಂದುವರಿಸಿ", "కొనసాగించు", "തുടരുക"], "Sign in": ["உள்நுழை", "ಸೈನ್ ಇನ್", "సైన్ ఇన్", "സൈൻ ഇൻ"], "Check in": ["செக்-இன் செய்", "ಚೆಕ್-ಇನ್ ಮಾಡಿ", "చెక్-ఇన్ చేయి", "ചെക്ക്-ഇൻ ചെയ്യുക"], "Check out": ["செக்-அவுட் செய்", "ಚೆಕ್-ಔಟ್ ಮಾಡಿ", "చెక్-అవుట్ చేయి", "ചെക്ക്-ഔട്ട് ചെയ്യുക"], "+ New booking": ["+ புதிய முன்பதிவு", "+ ಹೊಸ ಬುಕಿಂಗ್", "+ కొత్త బుకింగ్", "+ പുതിയ ബുക്കിംഗ്"], "+ New registration": ["+ புதிய பதிவு", "+ ಹೊಸ ನೋಂದಣಿ", "+ కొత్త నమోదు", "+ പുതിയ രജിസ്ട്രേഷൻ"], "New registration": ["புதிய பதிவு", "ಹೊಸ ನೋಂದಣಿ", "కొత్త నమోదు", "പുതിയ രജിസ്ട്രേഷൻ"], "Record payment": ["கட்டணத்தைப் பதிவு செய்", "ಪಾವತಿ ದಾಖಲಿಸಿ", "చెల్లింపు నమోదు చేయి", "പേയ്മെന്റ് രേഖപ്പെടുത്തുക"], "Refund": ["பணம் திருப்பு", "ಮರುಪಾವತಿ", "రీఫండ్", "റീഫണ്ട്"], "Export CSV": ["CSV ஏற்றுமதி", "CSV ರಫ್ತು", "CSV ఎగుమతి", "CSV എക്സ്പോർട്ട്"], "WhatsApp details": ["WhatsApp விவரங்கள்", "WhatsApp ವಿವರಗಳು", "WhatsApp వివరాలు", "WhatsApp വിവരങ്ങൾ"], "Invoice": ["விலைப்பட்டியல்", "ಇನ್‌ವಾಯ್ಸ್", "ఇన్‌వాయిస్", "ഇൻവോയ്സ്"], "Receipt": ["ரசீது", "ರಸೀದಿ", "రసీదు", "രസീത്"], "Delete booking": ["முன்பதிவை நீக்கு", "ಬುಕಿಂಗ್ ಅಳಿಸಿ", "బుకింగ్ తొలగించు", "ബുക്കിംഗ് ഇല്ലാതാക്കുക"], "Cancel booking": ["முன்பதிவை ரத்து செய்", "ಬುಕಿಂಗ್ ರದ್ದುಮಾಡಿ", "బుకింగ్ రద్దు చేయి", "ബുക്കിംഗ് റദ്ദാക്കുക"], "View profile": ["விவரம் பார்", "ಪ್ರೊಫೈಲ್ ನೋಡಿ", "ప్రొఫైల్ చూడు", "പ്രൊഫൈൽ കാണുക"], "Today": ["இன்று", "ಇಂದು", "ఈ రోజు", "ഇന്ന്"], "Occupancy today": ["இன்றைய நிரம்பல்", "ಇಂದಿನ ಭರ್ತಿ", "ఈ రోజు ఆక్యుపెన్సీ", "ഇന്നത്തെ ഒക്യുപൻസി"], "Check-ins today": ["இன்றைய செக்-இன்கள்", "ಇಂದಿನ ಚೆಕ್-ಇನ್‌ಗಳು", "ఈ రోజు చెక్-ఇన్‌లు", "ഇന്നത്തെ ചെക്ക്-ഇനുകൾ"], "Check-outs today": ["இன்றைய செக்-அவுட்கள்", "ಇಂದಿನ ಚೆಕ್-ಔಟ್‌ಗಳು", "ఈ రోజు చెక్-అవుట్‌లు", "ഇന്നത്തെ ചെക്ക്-ഔട്ടുകൾ"], "Revenue today": ["இன்றைய வருவாய்", "ಇಂದಿನ ಆದಾಯ", "ఈ రోజు ఆదాయం", "ഇന്നത്തെ വരുമാനം"], "Pending dues": ["நிலுவைத் தொகை", "ಬಾಕಿ ಮೊತ್ತ", "బకాయిలు", "കുടിശ്ശിക"], "Arriving today": ["இன்று வருபவர்கள்", "ಇಂದು ಬರುವವರು", "ఈ రోజు వచ్చేవారు", "ഇന്ന് എത്തുന്നവർ"], "Departing today": ["இன்று புறப்படுபவர்கள்", "ಇಂದು ಹೊರಡುವವರು", "ఈ రోజు వెళ్లేవారు", "ഇന്ന് പോകുന്നവർ"], "Checked in today": ["இன்று செக்-இன் ஆனவர்கள்", "ಇಂದು ಚೆಕ್-ಇನ್ ಆದವರು", "ఈ రోజు చెక్-ఇన్ అయినవారు", "ഇന്ന് ചെക്ക്-ഇൻ ചെയ്തവർ"], "Next 7 days": ["அடுத்த 7 நாட்கள்", "ಮುಂದಿನ 7 ದಿನಗಳು", "తదుపరి 7 రోజులు", "അടുത്ത 7 ദിവസം"], "Quick actions": ["விரைவு செயல்கள்", "ತ್ವರಿತ ಕ್ರಿಯೆಗಳು", "త్వరిత చర్యలు", "ദ്രുത പ്രവർത്തനങ്ങൾ"], "View all": ["அனைத்தும் பார்", "ಎಲ್ಲವನ್ನೂ ನೋಡಿ", "అన్నీ చూడు", "എല്ലാം കാണുക"], "Guest details": ["விருந்தினர் விவரங்கள்", "ಅತಿಥಿ ವಿವರಗಳು", "అతిథి వివరాలు", "അതിഥി വിവരങ്ങൾ"], "Stay details": ["தங்கும் விவரங்கள்", "ವಾಸ್ತವ್ಯದ ವಿವರಗಳು", "బస వివరాలు", "താമസ വിവരങ്ങൾ"], "Full name *": ["முழுப் பெயர் *", "ಪೂರ್ಣ ಹೆಸರು *", "పూర్తి పేరు *", "മുഴുവൻ പേര് *"], "Full name": ["முழுப் பெயர்", "ಪೂರ್ಣ ಹೆಸರು", "పూర్తి పేరు", "മുഴുവൻ പേര്"], "Phone number": ["தொலைபேசி எண்", "ಫೋನ್ ಸಂಖ್ಯೆ", "ఫోన్ నంబర్", "ഫോൺ നമ്പർ"], "Phone": ["தொலைபேசி", "ಫೋನ್", "ఫోన్", "ഫോൺ"], "Email address": ["மின்னஞ்சல் முகவரி", "ಇಮೇಲ್ ವಿಳಾಸ", "ఇమెయిల్ చిరునామా", "ഇമെയിൽ വിലാസം"], "Email": ["மின்னஞ்சல்", "ಇಮೇಲ್", "ఇమెయిల్", "ഇമെയിൽ"], "Password": ["கடவுச்சொல்", "ಪಾಸ್‌ವರ್ಡ್", "పాస్‌వర్డ్", "പാസ്‌വേഡ്"], "Date of birth": ["பிறந்த தேதி", "ಹುಟ್ಟಿದ ದಿನಾಂಕ", "పుట్టిన తేదీ", "ജനനത്തീയതി"], "Nationality": ["நாடு", "ರಾಷ್ಟ್ರೀಯತೆ", "జాతీయత", "ദേശീയത"], "Proof of identity": ["அடையாளச் சான்று", "ಗುರುತಿನ ಪುರಾವೆ", "గుర్తింపు రుజువు", "തിരിച്ചറിയൽ രേഖ"], "ID document number": ["அடையாள ஆவண எண்", "ಗುರುತಿನ ದಾಖಲೆ ಸಂಖ್ಯೆ", "గుర్తింపు పత్రం నంబర్", "തിരിച്ചറിയൽ രേഖ നമ്പർ"], "Check-in date & time *": ["செக்-இன் தேதி & நேரம் *", "ಚೆಕ್-ಇನ್ ದಿನಾಂಕ & ಸಮಯ *", "చెక్-ఇన్ తేదీ & సమయం *", "ചെക്ക്-ഇൻ തീയതിയും സമയവും *"], "Check-out date & time *": ["செக்-அவுட் தேதி & நேரம் *", "ಚೆಕ್-ಔಟ್ ದಿನಾಂಕ & ಸಮಯ *", "చెక్-అవుట్ తేదీ & సమయం *", "ചെക്ക്-ഔട്ട് തീയതിയും സമയവും *"], "Check-out": ["செக்-அவுட்", "ಚೆಕ್-ಔಟ್", "చెక్-అవుట్", "ചെക്ക്-ഔട്ട്"], "Booked via": ["முன்பதிவு வழி", "ಬುಕ್ ಮಾಡಿದ ವಿಧಾನ", "బుక్ చేసిన విధానం", "ബുക്ക് ചെയ്ത വഴി"], "Note (optional)": ["குறிப்பு (விருப்பம்)", "ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)", "గమనిక (ఐచ్ఛికం)", "കുറിപ്പ് (ഐച്ഛികം)"], "Booking summary": ["முன்பதிவு சுருக்கம்", "ಬುಕಿಂಗ್ ಸಾರಾಂಶ", "బుకింగ్ సారాంశం", "ബുക്കിംഗ് സംഗ്രഹം"], "Nights": ["இரவுகள்", "ರಾತ್ರಿಗಳು", "రాత్రులు", "രാത്രികൾ"], "Total": ["மொத்தம்", "ಒಟ್ಟು", "మొత్తం", "ആകെ"], "Paid now (₹)": ["இப்போது செலுத்தியது (₹)", "ಈಗ ಪಾವತಿಸಿದ್ದು (₹)", "ఇప్పుడు చెల్లించినది (₹)", "ഇപ്പോൾ അടച്ചത് (₹)"], "Payment method": ["கட்டண முறை", "ಪಾವತಿ ವಿಧಾನ", "చెల్లింపు విధానం", "പേയ്മെന്റ് രീതി"], "Balance due": ["செலுத்த வேண்டிய மீதி", "ಬಾಕಿ ಮೊತ್ತ", "చెల్లించాల్సిన బాకీ", "അടയ്ക്കാനുള്ള ബാക്കി"], "Adults": ["பெரியவர்கள்", "ವಯಸ್ಕರು", "పెద్దలు", "മുതിർന്നവർ"], "Children": ["குழந்தைகள்", "ಮಕ್ಕಳು", "పిల్లలు", "കുട്ടികൾ"], "Room": ["அறை", "ಕೊಠಡಿ", "గది", "മുറി"], "Bed": ["படுக்கை", "ಹಾಸಿಗೆ", "పడక", "കിടക്ക"], "Room / Bed": ["அறை / படுக்கை", "ಕೊಠಡಿ / ಹಾಸಿಗೆ", "గది / పడక", "മുറി / കിടക്ക"], "Guest": ["விருந்தினர்", "ಅತಿಥಿ", "అతిథి", "അതിഥി"], "Booking": ["முன்பதிவு", "ಬುಕಿಂಗ್", "బుకింగ్", "ബുക്കിംഗ്"], "Status": ["நிலை", "ಸ್ಥಿತಿ", "స్థితి", "നില"], "Amount": ["தொகை", "ಮೊತ್ತ", "మొత్తం", "തുക"], "Date": ["தேதி", "ದಿನಾಂಕ", "తేదీ", "തീയതി"], "Method": ["முறை", "ವಿಧಾನ", "విధానం", "രീതി"], "Paid": ["செலுத்தப்பட்டது", "ಪಾವತಿಸಲಾಗಿದೆ", "చెల్లించారు", "അടച്ചു"], "Confirmed": ["உறுதி செய்யப்பட்டது", "ದೃಢಪಡಿಸಲಾಗಿದೆ", "నిర్ధారించబడింది", "സ്ഥിരീകരിച്ചു"], "Pending": ["நிலுவையில்", "ಬಾಕಿ", "పెండింగ్", "തീർപ്പാകാത്തത്"], "Checked-in": ["செக்-இன் ஆனது", "ಚೆಕ್-ಇನ್ ಆಗಿದೆ", "చెక్-ఇన్ అయింది", "ചെക്ക്-ഇൻ ചെയ്തു"], "Checked-out": ["செக்-அவுட் ஆனது", "ಚೆಕ್-ಔಟ್ ಆಗಿದೆ", "చెక్-అవుట్ అయింది", "ചെക്ക്-ഔട്ട് ചെയ്തു"], "Cancelled": ["ரத்து செய்யப்பட்டது", "ರದ್ದಾಗಿದೆ", "రద్దు చేయబడింది", "റദ്ദാക്കി"], "Walk-in": ["நேரில் வந்தவர்", "ನೇರವಾಗಿ ಬಂದವರು", "నేరుగా వచ్చినవారు", "നേരിട്ട് വന്നവർ"], "Activity": ["செயல்பாடு", "ಚಟುವಟಿಕೆ", "కార్యకలాపం", "പ്രവർത്തനം"], "Note": ["குறிப்பு", "ಟಿಪ್ಪಣಿ", "గమనిక", "കുറിപ്പ്"], "Stay history": ["தங்கிய வரலாறு", "ವಾಸ್ತವ್ಯ ಇತಿಹಾಸ", "బస చరిత్ర", "താമസ ചരിത്രം"], "Identity": ["அடையாளம்", "ಗುರುತು", "గుర్తింపు", "തിരിച്ചറിയൽ"], "Notes": ["குறிப்புகள்", "ಟಿಪ್ಪಣಿಗಳು", "గమనికలు", "കുറിപ്പുകൾ"], "Save notes": ["குறிப்புகளைச் சேமி", "ಟಿಪ್ಪಣಿಗಳನ್ನು ಉಳಿಸಿ", "గమనికలు సేవ్ చేయి", "കുറിപ്പുകൾ സേവ് ചെയ്യുക"], "✎ Edit profile": ["✎ விவரத்தைத் திருத்து", "✎ ಪ್ರೊಫೈಲ್ ತಿದ್ದು", "✎ ప్రొఫైల్ సవరించు", "✎ പ്രൊഫൈൽ എഡിറ്റ് ചെയ്യുക"], "Message guest": ["விருந்தினருக்குச் செய்தி", "ಅತಿಥಿಗೆ ಸಂದೇಶ", "అతిథికి సందేశం", "അതിഥിക്ക് സന്ദേശം"], "Welcome back": ["மீண்டும் வருக", "ಮತ್ತೆ ಸ್ವಾಗತ", "మళ్ళీ స్వాగతం", "വീണ്ടും സ്വാഗതം"], "Keep me signed in on this device": ["இந்தச் சாதனத்தில் உள்நுழைந்தே இரு", "ಈ ಸಾಧನದಲ್ಲಿ ಸೈನ್ ಇನ್ ಆಗಿರಲಿ", "ఈ పరికరంలో సైన్ ఇన్‌లో ఉంచు", "ഈ ഉപകരണത്തിൽ സൈൻ ഇൻ ആയി നിലനിർത്തുക"], "Forgot?": ["மறந்துவிட்டதா?", "ಮರೆತಿರಾ?", "మర్చిపోయారా?", "മറന്നോ?"], "Your booking": ["உங்கள் முன்பதிவு", "ನಿಮ್ಮ ಬುಕಿಂಗ್", "మీ బుకింగ్", "നിങ്ങളുടെ ബുക്കിംഗ്"], "Complete check-in": ["செக்-இன் முடி", "ಚೆಕ್-ಇನ್ ಪೂರ್ಣಗೊಳಿಸಿ", "చెక్-ఇన్ పూర్తి చేయండి", "ചെക്ക്-ഇൻ പൂർത്തിയാക്കുക"], "Property details": ["சொத்து விவரங்கள்", "ಆಸ್ತಿ ವಿವರಗಳು", "ప్రాపర్టీ వివరాలు", "പ്രോപ്പർട്ടി വിവരങ്ങൾ"], "Users & roles": ["பயனர்கள் & பங்குகள்", "ಬಳಕೆದಾರರು & ಪಾತ್ರಗಳು", "వినియోగదారులు & పాత్రలు", "ഉപയോക്താക്കളും റോളുകളും"], "Room types & pricing": ["அறை வகைகள் & விலை", "ಕೊಠಡಿ ಪ್ರಕಾರಗಳು & ಬೆಲೆ", "గది రకాలు & ధరలు", "മുറി തരങ്ങളും വിലയും"], "Notifications": ["அறிவிப்புகள்", "ಅಧಿಸೂಚನೆಗಳು", "నోటిఫికేషన్‌లు", "അറിയിപ്പുകൾ"], "Billing": ["பில்லிங்", "ಬಿಲ್ಲಿಂಗ್", "బిల్లింగ్", "ബില്ലിംഗ്"], "My account": ["என் கணக்கு", "ನನ್ನ ಖಾತೆ", "నా ఖాతా", "എന്റെ അക്കൗണ്ട്"], "Language": ["மொழி", "ಭಾಷೆ", "భాష", "ഭാഷ"], "Search": ["தேடு", "ಹುಡುಕಿ", "వెతకండి", "തിരയുക"]};
-export const LANGS = [['en', 'English'], ['ta', 'தமிழ்'], ['kn', 'ಕನ್ನಡ'], ['te', 'తెలుగు'], ['ml', 'മലയാളം']];
+const NS_LOCALE = typeof window !== 'undefined' ? window.NS_LOCALE : null;
+export const LANGS = NS_LOCALE ? NS_LOCALE.languages.map((l) => [l.code, l.native]) : [['en', 'English'], ['ta', 'தமிழ்'], ['kn', 'ಕನ್ನಡ'], ['te', 'తెలుగు'], ['ml', 'മലയാളം']];
+const LANG_CODES = new Set(LANGS.map(([code]) => code));
+// Columns of the hand-written dictionary above. Other languages are machine translated by locale.js.
 const LANG_IX = { ta: 0, kn: 1, te: 2, ml: 3 };
-export function getLang() { try { const l = localStorage.getItem('ns.lang'); return LANG_IX[l] !== undefined ? l : 'en'; } catch { return 'en'; } }
+export function getLang() { try { const l = localStorage.getItem('ns.lang'); return LANG_CODES.has(l) ? l : 'en'; } catch { return 'en'; } }
 export function setLang(l) {
-  if (LANG_IX[l] === undefined) l = 'en';
+  if (NS_LOCALE) { NS_LOCALE.setLanguage(l); return; }
+  if (!LANG_CODES.has(l)) l = 'en';
   try {
     localStorage.setItem('ns.lang', l);
     ['ns.shell', 'ns.shell.admin'].forEach((k) => localStorage.removeItem(k));   // cached menu holds the old language
@@ -305,7 +309,7 @@ for (const [en, list] of Object.entries(I18N)) {
 }
 const I18N_IN_LANG = { en: new Set(Object.keys(I18N)) };
 for (const [l, ix] of Object.entries(LANG_IX)) I18N_IN_LANG[l] = new Set(Object.values(I18N).map((v) => v[ix]));
-export function tr(text) { const l = getLang(); if (l === 'en') return text; const r = I18N[text]; return r ? r[LANG_IX[l]] : text; }
+export function tr(text) { const l = getLang(); if (LANG_IX[l] === undefined) return text; const r = I18N[text]; return r ? r[LANG_IX[l]] : text; }
 const I18N_ATTRIBUTES = ['aria-label', 'aria-description', 'placeholder', 'title', 'alt'];
 function translatable(el) {
   return !!el && !el.closest('textarea, [data-no-tr], script, style, code, pre');
@@ -313,12 +317,15 @@ function translatable(el) {
 function translateTree(root) {
   const l = getLang();
   if (!root) return;
+  // Languages without a dictionary column show the English key here; locale.js translates it from English.
+  const col = LANG_IX[l];
+  const inLang = col === undefined ? I18N_IN_LANG.en : I18N_IN_LANG[l];
   const translate = (text) => {
     const key = text?.trim();
-    if (!key || I18N_IN_LANG[l].has(key)) return text;   // already in the chosen language
+    if (!key || inLang.has(key)) return text;   // already in the chosen language
     const en = I18N_SOURCE.get(key);
     if (!en) return text;
-    const target = l === 'en' ? en : I18N[en][LANG_IX[l]];
+    const target = col === undefined ? en : I18N[en][col];
     return target && target !== key ? text.replace(key, target) : text;
   };
   if (root.nodeType === Node.ELEMENT_NODE && translatable(root)) {
@@ -343,6 +350,7 @@ function translateTree(root) {
   }
 }
 export function langPicker(extraStyle = '') {
+  if (NS_LOCALE && NS_LOCALE.slot) return NS_LOCALE.slot();   // language pop-up (currency follows the language)
   const sel = document.createElement('select');
   sel.className = 'ns-lang'; sel.setAttribute('aria-label', tr('Language')); sel.style.cssText = extraStyle;
   sel.innerHTML = LANGS.map(([v, n]) => `<option value="${v}"${v === getLang() ? ' selected' : ''}>${n}</option>`).join('');
@@ -749,15 +757,19 @@ function mountTopbar(ctx) {
 
   const actions = document.createElement('div');
   actions.className = 'ns-topbar-actions';
-  const languageWrap = document.createElement('label');
-  languageWrap.className = 'ns-topbar-language';
-  languageWrap.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"></path></svg>';
   const language = langPicker();
-  language.classList.add('ns-topbar-lang');
-  const languageNames = { en: 'EN', ta: 'தமிழ்', kn: 'ಕನ್ನಡ', te: 'తెలుగు', ml: 'മലയാളം' };
-  Array.from(language.options).forEach((option) => { option.textContent = languageNames[option.value] || option.textContent; });
-  languageWrap.append(language);
-  actions.append(languageWrap);
+  if (language.tagName === 'SELECT') {
+    const languageWrap = document.createElement('label');
+    languageWrap.className = 'ns-topbar-language';
+    languageWrap.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"></path></svg>';
+    language.classList.add('ns-topbar-lang');
+    const languageNames = { en: 'EN', ta: 'தமிழ்', kn: 'ಕನ್ನಡ', te: 'తెలుగు', ml: 'മലയാളം' };
+    Array.from(language.options).forEach((option) => { option.textContent = languageNames[option.value] || option.textContent; });
+    languageWrap.append(language);
+    actions.append(languageWrap);
+  } else {
+    actions.append(language);   // locale.js pill: globe, language and currency symbol
+  }
 
   const profile = document.createElement('details');
   profile.className = 'ns-topbar-popover ns-profile-picker';

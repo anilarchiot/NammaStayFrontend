@@ -8,6 +8,30 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
+    // Where the visitor connects from (Cloudflare's own lookup, no third party), so the site can
+    // suggest a language and currency. Only country and state/region codes are returned.
+    if (url.pathname === '/api/geo') {
+      const cf = request.cf || {};
+      return new Response(JSON.stringify({ country: cf.country || null, region: cf.regionCode || null, regionName: cf.region || null }), {
+        headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' },
+      });
+    }
+
+    // Today's exchange rates (units per 1 INR) for showing prices in the visitor's currency.
+    // Fetched from a free, key-less source and cached at the edge so visitors never call it directly.
+    if (url.pathname === '/api/rates') {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/INR', { cf: { cacheTtl: 21600, cacheEverything: true } });
+        const data = await res.json();
+        if (!res.ok || data.result !== 'success') throw new Error('rates source ' + res.status);
+        return new Response(JSON.stringify({ base: 'INR', updated: data.time_last_update_unix, rates: data.rates }), {
+          headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
+        });
+      } catch {
+        return new Response(JSON.stringify({ error: 'rates unavailable' }), { status: 502, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+      }
+    }
+
     const origin = request.headers.get('origin');
     if (origin && origin !== url.origin) return new Response('Forbidden', { status: 403 });
 

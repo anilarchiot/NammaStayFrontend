@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#0E1B3D">
 <link rel="icon" href="assets/img/favicon.png">
 <script src="assets/js/config.js" data-no-boot></script>
+<script src="assets/js/locale.js"></script>
 <link rel="stylesheet" href="assets/css/rotating-property-type.css">
 <script src="assets/js/rotating-property-type.js" defer></script>
 <link rel="stylesheet" href="assets/css/product-tour.css">
@@ -54,6 +55,9 @@
   .brand span span{color:var(--green)}
   .nav-links{display:flex;gap:24px;font-weight:700;font-size:14.5px;color:var(--muted)}
   .nav-links a:hover{color:var(--ink)}
+  html:not([lang="en"]) .nav-links{gap:18px}
+  html:not([lang="en"]) .nav-links a,html:not([lang="en"]) .signin{white-space:nowrap}
+  .nav.nav-tight .nav-links{display:none}
   .nav-cta{margin-left:auto;display:flex;align-items:center;gap:10px}
   .nav-cta .btn{height:42px;padding:0 16px;font-size:14px}
   .signin{font-weight:800;font-size:14.5px;padding:10px 6px}
@@ -335,10 +339,22 @@
     </nav>
     <div class="nav-cta">
       <a class="signin" href="login.html">Sign in</a>
+      <div data-ns-locale></div>
       <a class="btn btn-primary" href="signup.html">Start free trial</a>
     </div>
   </div>
 </header>
+<script>
+  // Translated menu labels are longer: hide the section links when they no longer fit on one line.
+  (function () {
+    var nav = document.getElementById('nav'), row = nav.querySelector('.wrap'), raf = 0;
+    function fit() { raf = 0; nav.classList.remove('nav-tight'); if (row.scrollWidth > row.clientWidth + 1) nav.classList.add('nav-tight'); }
+    function later() { if (!raf) raf = requestAnimationFrame(fit); }
+    addEventListener('resize', later);
+    new MutationObserver(later).observe(row, { subtree: true, childList: true, characterData: true });
+    fit();
+  })();
+</script>
 
 <main id="main">
   <!-- HERO -->
@@ -938,8 +954,12 @@ var NS_SITE = {
   import('./assets/js/housekeeping-price.js').then(function (hk) {
     return import('./assets/js/currency.js').then(function (m) {
       C = m;
-      var text = hk.housekeepingPrice().text;
-      document.querySelectorAll('[data-hk-price]').forEach(function (el) { el.textContent = text; });
+      function hkText() {
+        var text = hk.housekeepingPrice().text;
+        document.querySelectorAll('[data-hk-price]').forEach(function (el) { el.textContent = text; });
+      }
+      hkText();
+      window.addEventListener('ns:currency', function () { hkText(); drawPrices(); });   // today's rates arrived
     });
   }).catch(function () {}).then(drawPrices);
   var cfgP = window.NAMMASTAY_CONFIG || {};
