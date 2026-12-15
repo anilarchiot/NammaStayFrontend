@@ -82,7 +82,8 @@ html:not([lang="en"]) .purni-head p{white-space:normal}
 /* Theme picker inside the locale pop-up */
 .ns-theme{display:grid;gap:6px;margin-top:12px}
 .ns-theme-label{font-size:var(--fs-label,12px);font-weight:var(--fw-strong,700);opacity:.8}
-.ns-theme-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;background:rgba(127,127,127,.16)}
+.ns-theme[hidden]{display:none}
+.ns-theme-seg{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;padding:3px;border-radius:12px;background:rgba(127,127,127,.16)}
 .ns-theme-seg button{min-height:36px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:var(--fs-small,13px);font-weight:var(--fw-strong,700);cursor:pointer}
 .ns-theme-seg button.on{background:#1C9A6C;color:#fff}
 
