@@ -17,6 +17,19 @@ for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
 
 copyDirectory(path.join(root, 'assets'), path.join(output, 'assets'));
 
+// Native app shell: the docs/mobile-design prototype (Owner & staff) rendered full screen.
+// It is the launch screen on every platform, so Android and iOS share one design.
+const shellOut = path.join(output, 'assets', 'mobile');
+fs.mkdirSync(shellOut, { recursive: true });
+for (const [from, to] of [
+  [path.join(root, 'docs', 'mobile-design.css'), 'mobile-design.css'],
+  [path.join(root, 'docs', 'mobile-design-data.js'), 'mobile-design-data.js'],
+  [path.join(__dirname, 'shell', 'app-shell.css'), 'app-shell.css'],
+  [path.join(__dirname, 'shell', 'app-shell.js'), 'app-shell.js']
+]) fs.copyFileSync(from, path.join(shellOut, to));
+fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'app.html'));
+fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'index.html'));
+
 function copyDirectory(source, destination) {
   fs.mkdirSync(destination, { recursive: true });
   for (const entry of fs.readdirSync(source, { withFileTypes: true })) {

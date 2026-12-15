@@ -126,5 +126,5 @@ function setPassword(title, next) {
 }
 
 function safeNext(v) {
-  return v && /^[a-z-]+\.html(\?[\w=&%.-]*)?$/i.test(v) && !v.startsWith('index') && !v.startsWith('login') ? v : 'dashboard.html';
+  return v && /^[a-z-]+\.html(\?[\w=&%.-]*)?$/i.test(v) && !v.startsWith('index') && !v.startsWith('login') ? v : (window.Capacitor?.isNativePlatform?.() ? 'app.html' : 'dashboard.html');
 }

@@ -1,0 +1,17 @@
+/* Full-screen fit of the prototype phone (docs/mobile-design.css). Same markup and styles on Android and iOS. */
+html,body.md-app-body{margin:0;height:100%;background:#FBF6E9;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+[data-theme="dark"] html,[data-theme="dark"] body.md-app-body,html[data-theme="dark"] body.md-app-body{background:#0A1230}
+.md-app-body *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.md-app{--sat:env(safe-area-inset-top,0px);--sab:max(env(safe-area-inset-bottom,0px),21px);
+  position:fixed;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none}
+.md-app::after{display:none}
+.md-app .md-top{height:calc(56px + var(--sat));padding-top:var(--sat)}
+.md-app .md-body{padding-top:calc(56px + var(--sat));padding-bottom:calc(55px + var(--sab) + 21px)}
+.md-app .md-body.is-push{padding-bottom:calc(55px + var(--sab) + 34px)}
+.md-app .md-body.full{padding:0}
+.md-app .md-tabbar{height:calc(55px + var(--sab))}
+.md-app .md-actionbar{padding-bottom:var(--sab)}
+.md-app .md-sheet{bottom:calc(var(--s2) + env(safe-area-inset-bottom,0px));max-height:86%}
+.md-app .md-mapsheet{bottom:calc(55px + var(--sab))}
+.md-app .md-float{bottom:calc(55px + var(--sab) + 38.2% + var(--s3))}
+.md-app button{touch-action:manipulation}
