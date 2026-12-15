@@ -1,5 +1,5 @@
 /* Native TheNammaStay app. Every screen reads and writes the same Supabase API as the web app (assets/js/core.js). */
-import { sb, rpc, q, esc, rupees, toPaise, titleCase, fmtDay, fmtDate, fmtTime, fmtDayTime, ymd, addDays, toInputDT, fromInputDT, setKind, permDefault } from '../js/core.js';
+import { sb, rpc, q, esc, rupees, toPaise, titleCase, fmtDay, fmtDate, fmtTime, fmtDayTime, ymd, addDays, toInputDT, fromInputDT, setKind, permDefault, compressImage } from '../js/core.js';
 
 const app = document.getElementById('app');
 const root = document.documentElement;
@@ -17,12 +17,23 @@ const d = (x) => (x ? fmtDay(x) : '—');
 const dt = (x) => (x ? fmtDayTime(x) : '—');
 const hue = (s) => [...String(s || '?')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const ini = (n) => { const p = String(n || '?').trim().split(/\s+/); return esc(((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase()); };
-const avt = (n, cls) => av(ini(n), hue(n), cls || '');
+const AV = new Map(); let UID = null;
+const avUrl = (k) => sb.storage.from('avatars').getPublicUrl(`${k[0] === 'g' ? 'g' : 'u'}/${k.slice(2)}.jpg`).data.publicUrl + '?v=' + encodeURIComponent(AV.get(k) || '');
+const avt = (n, cls, key) => (key && AV.has(key)
+  ? `<span class="md-av ${cls || ''} has-img" style="--h:${hue(n)}"><img src="${esc(avUrl(key))}" alt="" loading="lazy" onerror="this.remove()">${esc(ini(n))}</span>`
+  : av(ini(n), hue(n), cls || ''));
+const avBtn = (n, key, cls) => `<button type="button" class="nv-avbtn" data-do="photo" data-arg="${key}" aria-label="Change photo">${avt(n, cls, key)}<i>${ic('plus', 14)}</i></button>`;
+async function loadAvatars() {
+  AV.clear();
+  for (const f of ['g', 'u']) {
+    try { const { data } = await sb.storage.from('avatars').list(f, { limit: 1000 }); (data || []).forEach((o) => { if (/\.jpg$/.test(o.name)) AV.set(`${f}:${o.name.replace(/\.jpg$/, '')}`, o.updated_at || o.created_at || '1'); }); } catch (e) { /* bucket not available */ }
+  }
+}
 const ib = (icon, g) => `<span class="md-ib${g ? ' g' : ''}">${ic(icon, 20)}</span>`;
 const chev = () => ic('chev', 18);
-const STATUS_KIND = { confirmed: 'ok', pending: 'warn', checked_in: 'info', checked_out: 'muted', cancelled: 'bad', no_show: 'bad' };
+const STATUS_KIND = { confirmed: 's-confirmed', pending: 's-pending', checked_in: 's-in', checked_out: 's-out', cancelled: 's-cancel', no_show: 's-noshow', arrived: 's-in', expected: 's-confirmed', paid: 'pay-paid' };
 const spill = (s) => pill(esc(titleCase(s)), STATUS_KIND[s] || 'muted');
-const dueOrPaid = (b) => (Number(b.balance_paise) > 0 ? pill(`${rupees(b.balance_paise)} due`, 'warn') : pill('Paid'));
+const dueOrPaid = (b) => (Number(b.balance_paise) > 0 ? pill(`${rupees(b.balance_paise)} due`, Number(b.paid_paise) > 0 ? 'pay-part' : 'pay-due') : pill('Paid', 'pay-paid'));
 const isMgr = () => X.role === 'owner' || X.role === 'manager';
 const empty = (t, s) => `<div class="md-sec"><div class="md-card nv-empty"><b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}</div></div>`;
 const skel = () => '<div class="md-sec"><i class="md-skel nv-skel"></i></div><div class="md-sec"><i class="md-skel nv-skel"></i></div>';
@@ -66,7 +77,7 @@ async function boot() {
   if (!data || !data.session) { location.replace('login.html?next=app.html'); return false; }
   let mem = [];
   try { mem = (await rpc('my_memberships')) || []; } catch (e) { mem = []; }
-  X.props = mem;
+  X.props = mem; UID = data.session.user.id;
   if (!mem.length) { app.innerHTML = `<div class="nv-boot"><div class="md-card nv-empty"><b>No property yet</b><span>This account isn’t linked to a property. Ask the owner to add you as team, or finish setup with the owner account.</span><button class="md-btn" data-do="signout">Sign out</button></div></div>`; return false; }
   const saved = localStorage.getItem(PROP_KEY);
   const cur = mem.find((m) => m.property_id === saved) || mem[0];
@@ -77,6 +88,7 @@ async function boot() {
   X.prop = prop || { name: cur.property_name }; X.pg = !!pg; X.resort = !!resort;
   X.perms = (prop && prop.role_permissions) || {};
   try { setKind(X.resort ? 'resort' : (prop && prop.kind) || 'hostel'); } catch (e) { /* ignore */ }
+  await loadAvatars();
   return true;
 }
 const P = () => ({ p_property: X.pid });
@@ -103,7 +115,7 @@ async function render(id, arg, keepScroll) {
   const scroll = keepScroll ? (app.querySelector('.md-body') || {}).scrollTop : 0;
   if (!keepScroll) app.innerHTML = frame(id, { title: '', body: skel() });
   let m;
-  try { m = await S[id](arg); } catch (e) { m = { title: 'Something went wrong', body: `<div class="md-sec"><div class="md-card nv-empty"><b>Couldn’t load</b><span>${esc(e.message || e)}</span><button class="md-btn sm" data-do="retry">Try again</button></div></div>` }; }
+  try { m = await S[id](arg); } catch (e) { m = { title: 'Something went wrong', body: `<div class="md-sec"><div class="md-card" style="display:flex;gap:var(--s3);align-items:center;padding:var(--s4)">${avBtn(X.name || 'Me', 'u:' + UID, 'lg')}<div><b>${esc(X.name || 'My profile')}</b><div class="md-muted">Tap your photo to change it</div></div></div></div><div class="md-sec"><div class="md-card nv-empty"><b>Couldn’t load</b><span>${esc(e.message || e)}</span><button class="md-btn sm" data-do="retry">Try again</button></div></div>` }; }
   if (my !== token) return;
   app.dataset.screen = id;
   app.innerHTML = frame(id, m);
@@ -165,7 +177,7 @@ async function bellDot() {
   lastUnread = n;
   if (!bellTimer) bellTimer = setInterval(bellDot, 20000);
 }
-const arrRow = (b, kind) => row(avt(b.guest), esc(b.guest), `${esc(b.bed ? b.room + ' · ' + b.bed : b.room || '')} · ${kind === 'out' ? 'by ' + fmtTime(b.check_out_at) : fmtTime(b.check_in_at)}`,
+const arrRow = (b, kind) => row(avt(b.guest, '', b.guest_id ? 'g:' + b.guest_id : ''), esc(b.guest), `${esc(b.bed ? b.room + ' · ' + b.bed : b.room || '')} · ${kind === 'out' ? 'by ' + fmtTime(b.check_out_at) : fmtTime(b.check_in_at)}`,
   kind === 'in' ? `<span class="md-btn sm" data-do="act" data-act="check_in" data-arg="${b.id}">Check in</span>` : kind === 'out' ? (b.overdue ? pill('Overdue', 'bad') : `<span class="md-btn sm" data-do="act" data-act="check_out" data-arg="${b.id}">Check out</span>`) : pill(esc(titleCase(b.status)), STATUS_KIND[b.status] || 'muted')).replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${b.id}"`);
 
 S.home = async () => {
@@ -252,8 +264,8 @@ async function loadBk(reset) {
   list.innerHTML = BK.rows.length ? [...groups].map(([k, rows]) => `<div class="md-date">${k === ymd() ? 'Today · ' : ''}${fmtDay(k + 'T12:00:00+05:30')}</div><div class="md-group">${rows.map(bkRow).join('')}</div>`).join('') : empty('No bookings found', BK.q ? 'Try another search.' : 'New bookings will show up here.');
   const more = document.getElementById('bk-more'); if (more) more.hidden = BK.done;
 }
-const bkRow = (b) => row(avt(b.guest_name), esc(b.guest_name), `${esc(b.code)} · ${esc([b.room_name, b.bed_label].filter(Boolean).join(' '))} · ${d(b.check_in_at)}–${d(b.check_out_at)}`,
-  `<b>${rupees(b.total_paise)}</b>${b.status === 'confirmed' || b.status === 'checked_in' ? dueOrPaid(b) : spill(b.status)}`).replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${b.id}"`);
+const bkRow = (b) => row(avt(b.guest_name, '', b.guest_id ? 'g:' + b.guest_id : ''), esc(b.guest_name), `${esc(b.code)} · ${esc([b.room_name, b.bed_label].filter(Boolean).join(' '))} · ${d(b.check_in_at)}–${d(b.check_out_at)}`,
+  `<b>${rupees(b.total_paise)}</b>${spill(b.status)}${(b.status === 'confirmed' || b.status === 'checked_in') && Number(b.balance_paise) > 0 ? ' ' + dueOrPaid(b) : ''}`).replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${b.id}"`);
 
 S.booking = async (id) => {
   const [b, charges] = await Promise.all([rpc('booking_detail', { p_booking: id }), safe(q(sb.from('booking_charges').select('*').eq('booking_id', id)))]);
@@ -268,7 +280,7 @@ S.booking = async (id) => {
   return {
     title: bk.code, tab: 'bookings',
     right: phone ? `<a class="md-icbtn" href="tel:${esc(phone)}" aria-label="Call guest">${ic('phone', 20)}</a><a class="md-icbtn" href="${esc(wa)}" aria-label="WhatsApp guest">${ic('share', 20)}</a>` : '',
-    body: `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${avt(g.full_name, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${esc(g.full_name || 'Guest')}</h2><div class="md-muted">${esc([g.nationality, g.phone].filter(Boolean).join(' · '))}${bk.visitors ? ` · ${bk.visitors} guest${bk.visitors > 1 ? 's' : ''}` : ''}</div><div style="margin-top:6px;display:flex;gap:6px">${spill(st)}${bal > 0 && st !== 'cancelled' ? pill(`${rupees(bal)} due`, 'warn') : ''}</div></div></div>
+    body: `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${avBtn(g.full_name, 'g:' + (g.id || bk.guest_id), 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${esc(g.full_name || 'Guest')}</h2><div class="md-muted">${esc([g.nationality, g.phone].filter(Boolean).join(' · '))}${bk.visitors ? ` · ${bk.visitors} guest${bk.visitors > 1 ? 's' : ''}` : ''}</div><div style="margin-top:6px;display:flex;gap:6px">${spill(st)}${bal > 0 && st !== 'cancelled' ? pill(`${rupees(bal)} due`, paid > 0 ? 'pay-part' : 'pay-due') : ''}</div></div></div>
       ${at !== undefined ? `<div class="md-sec"><div class="md-steps">${flow.map((l, i) => `<div class="md-step${i < at ? ' done' : i === at ? ' now' : ''}"><i>${i < at ? ic('check', 14) : ''}</i>${l}</div>`).join('')}</div></div>` : ''}
       <div class="md-sec"><div class="md-card">${kvs([['Check-in', dt(bk.check_in_at)], ['Check-out', dt(bk.check_out_at)], [titleCase(unitWord()), esc([(b.bed || {}).room, (b.bed || {}).label].filter(Boolean).join(' · ') || '—')], ['Source', esc(titleCase(bk.source || 'direct'))], bk.note ? ['Note', esc(bk.note)] : null])}</div></div>
       <div class="md-sec">${secH('Payment')}<div class="md-card">${kvs([['Total', rupees(total)], ...((charges || []).map((c) => [esc(c.name || 'Charge') + (c.qty > 1 ? ` × ${c.qty}` : ''), rupees((c.unit_price_paise || 0) * (c.qty || 1))])), ['Paid', rupees(paid)]])}<div class="md-progress" style="margin:var(--s2) 0"><i style="width:${total ? Math.min(100, Math.round(100 * paid / total)) : 0}%"></i></div>${kv('Balance', rupees(bal), 'total')}</div></div>
@@ -355,7 +367,7 @@ S.newbooking = async (arg) => {
         tm = setTimeout(async () => {
           const box = el.querySelector('#nb-sug'); if (nm.value.trim().length < 3) { box.innerHTML = ''; return; }
           const r = await safe(rpc('search_guests', { p_property: X.pid, p_q: nm.value.trim() }));
-          box.innerHTML = (r || []).slice(0, 5).map((g) => row(avt(g.full_name), esc(g.full_name), esc(g.phone || ''), '').replace('<button class="md-row"', `<button type="button" class="md-row" data-do="pickguest" data-arg='${esc(JSON.stringify({ id: g.id, n: g.full_name, p: g.phone || '' }))}'`)).join('');
+          box.innerHTML = (r || []).slice(0, 5).map((g) => row(avt(g.full_name, '', 'g:' + g.id), esc(g.full_name), esc(g.phone || ''), '').replace('<button class="md-row"', `<button type="button" class="md-row" data-do="pickguest" data-arg='${esc(JSON.stringify({ id: g.id, n: g.full_name, p: g.phone || '' }))}'`)).join('');
         }, 300);
       });
     }
@@ -392,7 +404,7 @@ S.rooms = async () => {
   const total = rooms.reduce((n, r) => n + r.beds.filter((b) => b.is_active).length, 0);
   const tile = (b) => {
     const h = hkBy.get(b.id); let c = 'st-free'; let s = rupees(b.rate_paise);
-    if (b.block) { c = 'st-blk'; s = 'Blocked'; } else if (b.booking && b.booking.status === 'checked_in') { c = 'st-occ'; s = ini(b.booking.guest); } else if (b.booking) { c = 'st-arr'; s = ini(b.booking.guest); } else if (h && (h.status === 'dirty' || h.status === 'cleaning')) { c = 'st-cln'; s = HK[h.status][0]; }
+    if (b.block) { c = 'st-blk'; s = 'Blocked'; } else if (b.booking && b.booking.status === 'checked_in') { c = 'st-occ'; s = ini(b.booking.guest); } else if (b.booking && b.booking.status === 'pending') { c = 'st-pen'; s = ini(b.booking.guest); } else if (b.booking) { c = 'st-arr'; s = ini(b.booking.guest); } else if (h && (h.status === 'dirty' || h.status === 'cleaning')) { c = 'st-cln'; s = HK[h.status][0]; }
     return `<button class="md-bedt ${c}" data-do="bedsheet" data-arg="${b.id}"><span>${esc(b.label)}</span><small>${s}</small></button>`;
   };
   S._board = { rooms, hk: hkBy };
@@ -400,7 +412,7 @@ S.rooms = async () => {
     title: 'Rooms', right: '',
     body: `${LT('Rooms', `${esc(X.prop.name || '')} · ${total} ${unitWord()}s · ${free} free`)}
       ${seg('rm', ['Beds', 'Housekeeping'])}
-      ${panel('rm', 0, `<div class="md-legend"><span><i class="st-free"></i>Free</span><span><i class="st-occ"></i>In-house</span><span><i class="st-arr"></i>Booked</span><span><i class="st-cln"></i>Cleaning</span><span><i class="st-blk"></i>Blocked</span></div>
+      ${panel('rm', 0, `<div class="md-legend"><span><i class="st-free"></i>Free</span><span><i class="st-occ"></i>In-house</span><span><i class="st-arr"></i>Confirmed</span><span><i class="st-pen"></i>Pending</span><span><i class="st-cln"></i>Cleaning</span><span><i class="st-blk"></i>Blocked</span></div>
         ${rooms.length ? rooms.map((r) => `<div class="md-sec">${secH(esc(r.name), `${r.beds.filter((b) => b.is_active).length}`)}<div class="md-beds">${r.beds.filter((b) => b.is_active).map(tile).join('')}</div></div>`).join('') : empty('No rooms yet', 'Add rooms from Settings on the website for now.')}`)}
       ${panel('rm', 1, hk ? (hk.length ? `<div class="md-group md-card">${hk.map((h) => { const [l, k] = HK[h.status] || HK.clean; return row(ib(h.status === 'clean' ? 'check' : 'sparkle', h.status === 'clean'), `${esc(h.label)} · ${esc(h.room)}`, h.in_house ? (h.in_house.leaving_today ? 'Leaving today' : 'In-house') : h.arriving ? `Arriving ${fmtTime(h.arriving.at)}` : esc(h.note || 'Vacant'), pill(l, k)).replace('<button class="md-row"', `<button class="md-row" data-do="hksheet" data-arg="${h.id}"`); }).join('')}</div>` : empty('Nothing to show', '')) : empty('Housekeeping is off', 'The housekeeping add-on isn’t active for this property.'))}`
   };
@@ -441,7 +453,7 @@ S.more = async () => {
   return {
     title: 'More',
     body: `${LT('More')}
-      <div class="md-sec"><button class="md-card md-row" data-go="settings" style="padding:var(--s3) var(--s4)">${avt(X.name || me.display_name || 'Me')}<span class="md-row-m"><span class="md-row-t">${esc(X.name || me.display_name || 'Account')}</span><span class="md-row-s">${esc(titleCase(X.role))} · ${X.props.length} propert${X.props.length === 1 ? 'y' : 'ies'}</span></span>${chev()}</button></div>
+      <div class="md-sec"><button class="md-card md-row" data-go="settings" style="padding:var(--s3) var(--s4)">${avt(X.name || me.display_name || 'Me', '', 'u:' + UID)}<span class="md-row-m"><span class="md-row-t">${esc(X.name || me.display_name || 'Account')}</span><span class="md-row-s">${esc(titleCase(X.role))} · ${X.props.length} propert${X.props.length === 1 ? 'y' : 'ies'}</span></span>${chev()}</button></div>
       <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${front.join('')}</div></div></div>
       <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${money.join('')}</div></div></div>
       <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${setup.join('')}</div></div></div>
@@ -473,7 +485,7 @@ S.calendar = async (shift) => {
   const r = await rpc('calendar_range', { p_property: X.pid, p_from: calFrom, p_days: 7 });
   const days = Array.from({ length: 7 }, (_, i) => addDays(calFrom, i));
   const col = (iso) => Math.max(0, Math.min(7, Math.floor((new Date(iso) - new Date(calFrom + 'T00:00:00+05:30')) / 86400000)));
-  const cls = { checked_in: 'st-occ', confirmed: 'st-arr', pending: 'st-arr', checked_out: 'st-cln', cancelled: 'st-cln' };
+  const cls = { checked_in: 'st-occ', confirmed: 'st-arr', pending: 'st-pen', checked_out: 'st-out', cancelled: 'st-can', no_show: 'st-can' };
   const beds = r.beds || [];
   const cells = beds.map((b, i) => {
     const bars = (r.bookings || []).filter((x) => x.bed_id === b.id && x.status !== 'cancelled' && x.status !== 'no_show').map((x) => {
@@ -603,7 +615,7 @@ async function loadGuests() {
     let qy = sb.from('guests').select('id, full_name, phone, nationality, created_at').eq('property_id', X.pid).order('created_at', { ascending: false }).limit(50);
     if (GS.q) qy = qy.or(`full_name.ilike.%${GS.q.replace(/[%,()]/g, '')}%,phone.ilike.%${GS.q.replace(/[%,()]/g, '')}%`);
     const rows = await q(qy);
-    box.innerHTML = rows.length ? `<div class="md-sec"><div class="md-group md-card">${rows.map((g) => row(avt(g.full_name), esc(g.full_name), esc([g.nationality, g.phone].filter(Boolean).join(' · ')), '').replace('<button class="md-row"', `<button class="md-row" data-go="guest" data-arg="${g.id}"`)).join('')}</div></div>` : empty('No guests found', '');
+    box.innerHTML = rows.length ? `<div class="md-sec"><div class="md-group md-card">${rows.map((g) => row(avt(g.full_name, '', 'g:' + g.id), esc(g.full_name), esc([g.nationality, g.phone].filter(Boolean).join(' · ')), '').replace('<button class="md-row"', `<button class="md-row" data-go="guest" data-arg="${g.id}"`)).join('')}</div></div>` : empty('No guests found', '');
   } catch (e) { box.innerHTML = empty('Couldn’t load guests', e.message); }
 }
 S.guest = async (id) => {
@@ -611,7 +623,7 @@ S.guest = async (id) => {
   return {
     title: g.full_name || 'Guest', tab: 'more',
     right: g.phone ? `<a class="md-icbtn" href="tel:${esc(g.phone)}" aria-label="Call">${ic('phone', 20)}</a>` : '',
-    body: `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${avt(g.full_name, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${esc(g.full_name)}</h2><div class="md-muted">${esc([g.nationality, g.phone, g.email].filter(Boolean).join(' · '))}</div></div></div>
+    body: `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${avBtn(g.full_name, 'g:' + id, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${esc(g.full_name)}</h2><div class="md-muted">${esc([g.nationality, g.phone, g.email].filter(Boolean).join(' · '))}</div></div></div>
       <div class="md-sec"><div class="md-bento"><div class="md-tile">${ic('calendar')}<span><span class="md-tile-n">${p.visits || 0}</span><br><span class="md-tile-l">Visits</span></span></div><div class="md-tile">${ic('wallet')}<span><span class="md-tile-n">${rupees(p.spend_paise)}</span><br><span class="md-tile-l">Total spend</span></span></div></div></div>
       <div class="md-sec">${secH('Notes')}<div class="md-card nv-form"><textarea class="nv-in" name="notes" rows="3" placeholder="Preferences, allergies…">${esc(g.notes || '')}</textarea><button class="md-btn sm" data-do="savenotes" data-arg="${id}">Save notes</button></div></div>
       <div class="md-sec">${secH('Stays')}${(p.stays || []).length ? `<div class="md-group md-card">${p.stays.map((s) => row(ib('bed'), esc(s.code || 'Stay'), `${d(s.check_in_at)}–${d(s.check_out_at)} · ${esc([s.room, s.bed].filter(Boolean).join(' '))}`, spill(s.status)).replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${s.id}"`)).join('')}</div>` : empty('No stays', '')}</div>`
@@ -623,7 +635,7 @@ S.team = async () => {
   const m = await rpc('list_members', P());
   return {
     title: 'Team', tab: 'more', right: X.role === 'owner' ? `<button class="md-icbtn" data-do="addmember" aria-label="Add member">${ic('plus')}</button>` : '',
-    body: `${LT('Team', `${m.length} member${m.length === 1 ? '' : 's'}`)}<div class="md-sec"><div class="md-group md-card">${m.map((x) => row(avt(x.display_name || x.email), esc(x.display_name || x.email), `${esc(x.email || '')}${x.last_seen_at ? ' · seen ' + d(x.last_seen_at) : ''}`, pill(esc(titleCase(x.role)), x.role === 'owner' ? 'ok' : 'muted')).replace('<button class="md-row"', X.role === 'owner' && x.role !== 'owner' ? `<button class="md-row" data-do="removemember" data-arg="${x.user_id}" data-n="${esc(x.display_name || x.email)}"` : '<button class="md-row"')).join('')}</div></div>${X.role === 'owner' ? '<p class="md-muted" style="padding:0 var(--s4)">Tap a member to remove them.</p>' : ''}`
+    body: `${LT('Team', `${m.length} member${m.length === 1 ? '' : 's'}`)}<div class="md-sec"><div class="md-group md-card">${m.map((x) => row(avt(x.display_name || x.email, '', 'u:' + x.user_id), esc(x.display_name || x.email), `${esc(x.email || '')}${x.last_seen_at ? ' · seen ' + d(x.last_seen_at) : ''}`, pill(esc(titleCase(x.role)), x.role === 'owner' ? 'ok' : 'muted')).replace('<button class="md-row"', X.role === 'owner' && x.role !== 'owner' ? `<button class="md-row" data-do="removemember" data-arg="${x.user_id}" data-n="${esc(x.display_name || x.email)}"` : '<button class="md-row"')).join('')}</div></div>${X.role === 'owner' ? '<p class="md-muted" style="padding:0 var(--s4)">Tap a member to remove them.</p>' : ''}`
   };
 };
 function addMemberSheet() {
@@ -758,6 +770,16 @@ const ACT = {
   pgperiod: (v) => { PGP.period = v; reload(); },
   expsheet: (id) => expSheet(id || null),
   formcmark: (id, el) => formcSheet(id, el.dataset.kind),
+  photo: (key) => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; busy(null, async () => {
+      const img = await compressImage(f, 512, 0.82);
+      const { error } = await sb.storage.from('avatars').upload(`${key[0]}/${key.slice(2)}.jpg`, img, { upsert: true, contentType: 'image/jpeg', cacheControl: '60' });
+      if (error) throw new Error(/row-level|not found|bucket/i.test(error.message) ? 'Photos aren’t enabled yet on this server.' : error.message);
+      AV.set(key, String(Date.now())); toast('Photo updated'); await reload();
+    }); };
+    inp.click();
+  },
   savenotes: (id, el) => busy(el, async () => { await q(sb.from('guests').update({ notes: app.querySelector('[name=notes]').value }).eq('id', id)); toast('Saved'); }),
   addmember: () => addMemberSheet(),
   removemember: (id, el) => { if (confirmAsk(`Remove ${el.dataset.n}?`)) busy(null, async () => { await rpc('remove_member', { p_property: X.pid, p_user: id }); toast('Removed'); await reload(); }); },
