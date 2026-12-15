@@ -103,15 +103,15 @@ APPS.owner = {
         ${seg('today', ['Arrivals', 'Departures', 'In-house'])}
         ${panel('today', 0, `<div class="md-group md-card">
           ${row(av('ER', 150), 'Elena Rossi', 'Lower B1 · Female dorm · 2:00 PM', `<span class="md-btn sm" data-go="checkin">Check in</span>`, 'detail')}
-          ${row(av('MD', 30), 'Malik Diallo', 'Upper A2 · Mixed dorm · 4:30 PM', pill('Paid'), 'detail')}
-          ${row(av('KM', 210), 'Kenji Mori', 'Private room 2 · 6:00 PM', pill('₹1,400 due', 'warn'), 'detail')}
+          ${row(av('MD', 30), 'Malik Diallo', 'Upper A2 · Mixed dorm · 4:30 PM', pill('Paid', 'pay-paid'), 'detail')}
+          ${row(av('KM', 210), 'Kenji Mori', 'Private room 2 · 6:00 PM', pill('₹1,400 due', 'pay-part'), 'detail')}
           ${row(av('PN', 330), 'Priya Nair', 'Lower C3 · Late arrival', pill('Online check-in ✓', 'info'), 'detail')}</div>`)}
         ${panel('today', 1, `<div class="md-group md-card">
-          ${row(av('AM', 90), 'Arjun Mehta', 'Lower A1 · by 11:00 AM', pill('₹1,400 due', 'warn'), 'detail')}
-          ${row(av('SL', 270), 'Sofia Lind', 'Upper B4 · by 11:00 AM', pill('Paid'), 'detail')}</div>`)}
+          ${row(av('AM', 90), 'Arjun Mehta', 'Lower A1 · by 11:00 AM', pill('₹1,400 due', 'pay-part'), 'detail')}
+          ${row(av('SL', 270), 'Sofia Lind', 'Upper B4 · by 11:00 AM', pill('Paid', 'pay-paid'), 'detail')}</div>`)}
         ${panel('today', 2, `<div class="md-group md-card">
-          ${row(av('VR', 190), 'Vikram Rao', 'Lower C1 · night 2 of 4', pill('Paid'), 'detail')}
-          ${row(av('NT', 0), 'Noah Turner', 'Private room 1 · night 1 of 3', pill('Paid'), 'detail')}</div>`)}`
+          ${row(av('VR', 190), 'Vikram Rao', 'Lower C1 · night 2 of 4', pill('Paid', 'pay-paid'), 'detail')}
+          ${row(av('NT', 0), 'Noah Turner', 'Private room 1 · night 1 of 3', pill('Paid', 'pay-paid'), 'detail')}</div>`)}`
     },
     bookings: {
       title: 'Bookings', large: true,
@@ -122,14 +122,14 @@ APPS.owner = {
         ${panel('bk', 0, `${chips(['All <em>128</em>', 'Today <em>10</em>', 'Upcoming', 'Unpaid <em>9</em>', 'OTA', 'Cancelled'])}
           <div class="md-date">Today · Thu 15 Oct</div>
           <div class="md-group">
-          ${row(av('ER', 150), 'Elena Rossi', 'NS-1042 · Lower B1 · 15–18 Oct', `<b>₹2,400</b>${pill('Confirmed')}`, 'detail')}
-          ${row(av('KM', 210), 'Kenji Mori', 'NS-1038 · Private 2 · Booking.com', `<b>₹4,200</b>${pill('Part-paid', 'warn')}`, 'detail')}
-          ${row(av('PN', 330), 'Priya Nair', 'NS-1046 · Lower C3 · Direct', `<b>₹1,950</b>${pill('Paid')}`, 'detail')}</div>
+          ${row(av('ER', 150), 'Elena Rossi', 'NS-1042 · Lower B1 · 15–18 Oct', `<b>₹2,400</b>${pill('Confirmed', 's-confirmed')}`, 'detail')}
+          ${row(av('KM', 210), 'Kenji Mori', 'NS-1038 · Private 2 · Booking.com', `<b>₹4,200</b>${pill('Part-paid', 'pay-part')}`, 'detail')}
+          ${row(av('PN', 330), 'Priya Nair', 'NS-1046 · Lower C3 · Direct', `<b>₹1,950</b>${pill('Paid', 'pay-paid')}`, 'detail')}</div>
           <div class="md-date">Tomorrow · Fri 16 Oct</div>
           <div class="md-group">
-          ${row(av('LB', 45), 'Lucas Brandt', 'NS-1047 · Upper A3 · Hostelworld', `<b>₹1,300</b>${pill('Unpaid', 'bad')}`, 'detail')}
-          ${row(av('AS', 120), 'Ananya Shah', 'NS-1048 · Female dorm · 3 beds', `<b>₹3,900</b>${pill('Confirmed')}`, 'detail')}
-          ${row(av('TO', 250), 'Tom O’Neill', 'NS-1049 · Private 1 · Airbnb', `<b>₹5,100</b>${pill('Paid')}`, 'detail')}</div>
+          ${row(av('LB', 45), 'Lucas Brandt', 'NS-1047 · Upper A3 · Hostelworld', `<b>₹1,300</b>${pill('Unpaid', 'pay-due')}`, 'detail')}
+          ${row(av('AS', 120), 'Ananya Shah', 'NS-1048 · Female dorm · 3 beds', `<b>₹3,900</b>${pill('Confirmed', 's-confirmed')}`, 'detail')}
+          ${row(av('TO', 250), 'Tom O’Neill', 'NS-1049 · Private 1 · Airbnb', `<b>₹5,100</b>${pill('Paid', 'pay-paid')}`, 'detail')}</div>
           <p class="md-muted" style="padding:0 var(--s4)">Tip: swipe a row right to check in, left to take a payment. The same actions are on the booking screen.</p>`)}
         ${panel('bk', 1, `<div class="md-wk"><span></span><span>14</span><span class="today">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
           ${[['A1', [['st-occ', 1, 3, 'Arjun'], ['st-arr', 4, 7, 'Lucas']]], ['A2', [['st-occ', 1, 4, 'Malik'], ['st-free', 5, 8, 'free']]], ['B1', [['st-arr', 2, 6, 'Elena']]], ['B4', [['st-occ', 1, 3, 'Sofia'], ['st-cln', 3, 4, '']]], ['C1', [['st-occ', 1, 5, 'Vikram']]], ['P2', [['st-arr', 2, 5, 'Kenji'], ['st-blk', 6, 8, '']]]]
@@ -139,7 +139,7 @@ APPS.owner = {
     detail: {
       title: 'NS-1042', push: true, back: 'bookings', tab: 'bookings',
       right: `<button class="md-icbtn" aria-label="Call guest">${ic('phone', 20)}</button><button class="md-icbtn" aria-label="Share on WhatsApp">${ic('share', 20)}</button>`,
-      body: () => `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${av('ER', 150, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">Elena Rossi</h2><div class="md-muted">Italy · +39 347 •••• 12 · 2 guests</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Confirmed')}${pill('Repeat guest', 'info')}</div></div></div>
+      body: () => `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)"><span class="nv-avbtn">${av('ER', 150, 'lg')}<i>${ic('plus', 14)}</i></span><div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">Elena Rossi</h2><div class="md-muted">Italy · +39 347 •••• 12 · 2 guests</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Confirmed', 's-confirmed')}${pill('₹1,800 due', 'pay-part')}${pill('Repeat guest', 'info')}</div></div></div>
         <div class="md-sec"><div class="md-steps"><div class="md-step done"><i>${ic('check', 14)}</i>Booked</div><div class="md-step done"><i>${ic('check', 14)}</i>Part-paid</div><div class="md-step now"><i></i>Check-in</div><div class="md-step"><i></i>Check-out</div></div></div>
         <div class="md-sec"><div class="md-card">${kv('Stay', 'Thu 15 → Sun 18 Oct · 3 nights')}${kv('Bed', 'Lower B1 · Female dorm')}${kv('Source', 'Direct · WhatsApp')}${kv('ID', 'Passport · Form C needed')}</div></div>
         <div class="md-sec">${secH('Payment', 'History')}<div class="md-card">${kv('Total', '₹2,400')}${kv('Paid · UPI 15 Oct', '₹1,200')}<div class="md-progress" style="margin:var(--s2) 0"><i style="width:50%"></i></div>${kv('Balance', '₹1,200', 'total')}</div></div>
@@ -270,7 +270,7 @@ APPS.owner = {
     guestprofile: {
       title: 'Guest', push: true, back: 'guests', tab: 'more',
       right: `<button class="md-icbtn" aria-label="Call guest">${ic('phone', 20)}</button><button class="md-icbtn" aria-label="WhatsApp">${ic('chat', 20)}</button>`,
-      body: () => `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${av('ER', 150, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">Elena Rossi</h2><div class="md-muted">Italy · +39 347 •••• 12</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Repeat guest', 'info')}</div></div></div>
+      body: () => `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)"><span class="nv-avbtn">${av('ER', 150, 'lg')}<i>${ic('plus', 14)}</i></span><div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">Elena Rossi</h2><div class="md-muted">Italy · +39 347 •••• 12</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Repeat guest', 'info')}</div></div></div>
         <div class="md-sec"><div class="md-card">${kv('Stays', '3')}${kv('Nights', '9')}${kv('Total spent', '₹7,200')}${kv('Last stay', '15 Oct 2025')}${kv('ID', 'Passport on file')}</div></div>
         <div class="md-sec">${secH('Stay history')}<div class="md-group md-card">
           ${row(`<span class="md-ib">${ic('bed', 20)}</span>`, 'NS-1042 · Lower B1', '15–18 Oct 2025', '<b>₹2,400</b>', 'detail')}

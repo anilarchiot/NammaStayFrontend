@@ -323,3 +323,57 @@
 .md-phone :focus-visible,.pg :focus-visible{outline:2px solid #2FBF88;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.md-phone *,.md-phone *::before,.md-phone *::after{animation:none !important;transition:none !important}}
 @media (max-width:480px){.md-flow{gap:var(--s5)}.md-flow figure{width:min(360px,calc(100vw - 42px))}.md-phone{width:min(360px,calc(100vw - 42px))}}
+
+/* Booking stages and payment states: one hue per meaning, tuned for light and dark. */
+.md-phone{--c-pending:#B7791F;--c-confirmed:#2F6FDE;--c-in:#14825B;--c-out:#5B6B86;--c-cancel:#C2415A;--c-noshow:#8B4FC9;--c-part:#C2641B}
+[data-theme="dark"] .md-phone{--c-pending:#F2C26B;--c-confirmed:#7FAAFF;--c-in:#5FD8A8;--c-out:#A9B6CE;--c-cancel:#FF9DB0;--c-noshow:#C9A8FF;--c-part:#FFB074}
+.md-pill.s-pending{background:color-mix(in srgb,var(--c-pending) 16%,transparent);color:var(--c-pending)}
+.md-pill.s-confirmed{background:color-mix(in srgb,var(--c-confirmed) 15%,transparent);color:var(--c-confirmed)}
+.md-pill.s-in,.md-pill.pay-paid{background:color-mix(in srgb,var(--c-in) 17%,transparent);color:var(--c-in)}
+.md-pill.s-out{background:color-mix(in srgb,var(--c-out) 18%,transparent);color:var(--c-out)}
+.md-pill.s-cancel,.md-pill.pay-due{background:color-mix(in srgb,var(--c-cancel) 15%,transparent);color:var(--c-cancel)}
+.md-pill.s-noshow{background:color-mix(in srgb,var(--c-noshow) 16%,transparent);color:var(--c-noshow)}
+.md-pill.pay-part{background:color-mix(in srgb,var(--c-part) 16%,transparent);color:var(--c-part)}
+.md-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
+.md-pill.ok::before,.md-pill.warn::before,.md-pill.bad::before,.md-pill.info::before,.md-pill.muted::before{display:none}
+.md-phone .st-free{background:var(--m-soft);color:var(--m-accent-text)}
+.md-phone .st-occ{background:linear-gradient(160deg,#1FA878,#12775A);color:#F2FFF9}
+.md-phone .st-arr{background:color-mix(in srgb,var(--c-confirmed) 20%,transparent);color:var(--c-confirmed);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-confirmed) 35%,transparent)}
+.md-phone .st-pen{background:color-mix(in srgb,var(--c-pending) 20%,transparent);color:var(--c-pending);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-pending) 35%,transparent)}
+.md-phone .st-out{background:color-mix(in srgb,var(--c-out) 20%,transparent);color:var(--c-out)}
+.md-phone .st-can{background:color-mix(in srgb,var(--c-cancel) 18%,transparent);color:var(--c-cancel);text-decoration:line-through}
+.md-phone .st-cln{background:var(--m-violet-bg);color:var(--m-violet)}
+.md-legend .st-occ{background:#1FA878}
+
+
+/* Profile photos */
+.md-av{position:relative;overflow:hidden}
+.md-av.has-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nv-avbtn{position:relative;border:0;background:none;padding:0;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nv-avbtn>i{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--m-accent);color:#fff;border:2px solid var(--m-bg)}
+
+
+/* Light motion: transform/opacity only, short, and off for reduced-motion. */
+@keyframes nv-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes nv-fade{from{opacity:0}}
+@keyframes nv-pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes nv-ring{0%,100%{box-shadow:0 0 0 0 rgba(47,191,136,.45)}50%{box-shadow:0 0 0 9px rgba(47,191,136,0)}}
+.md-body>*{animation:nv-in .32s cubic-bezier(.2,.8,.25,1) both}
+.md-body>*:nth-child(2){animation-delay:.04s}.md-body>*:nth-child(3){animation-delay:.08s}
+.md-body>*:nth-child(4){animation-delay:.12s}.md-body>*:nth-child(n+5){animation-delay:.16s}
+.md-group>.md-row{animation:nv-in .3s cubic-bezier(.2,.8,.25,1) both}
+.md-group>.md-row:nth-child(2){animation-delay:.03s}.md-group>.md-row:nth-child(3){animation-delay:.06s}
+.md-group>.md-row:nth-child(4){animation-delay:.09s}.md-group>.md-row:nth-child(5){animation-delay:.12s}
+.md-group>.md-row:nth-child(n+6){animation-delay:.15s}
+.md-top{animation:nv-fade .25s both}
+.md-btn,.md-chip,.md-row,.md-tab,.md-bedt,.md-icbtn,.md-pay,.nv-avbtn{transition:transform .12s ease,background-color .2s,opacity .2s}
+.md-btn:active,.md-chip:active,.md-bedt:active,.md-icbtn:active,.md-pay:active,.nv-avbtn:active{transform:scale(.95)}
+.md-row:active{transform:scale(.985)}
+.md-tab.on i,.md-tab[aria-current] i{animation:nv-pop .35s ease}
+.md-fab{animation:nv-ring 2.6s ease-out 1s 2}
+.md-fab:active{transform:translateY(-13px) scale(.92)}
+.md-pill{animation:nv-pop .3s ease both}
+.md-step.now i{animation:nv-ring 2s ease-out infinite}
+#nv-dot:not([hidden]){animation:nv-pop .4s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+
