@@ -78,3 +78,14 @@ html:not([lang="en"]) body{overflow-wrap:break-word}
 html:not([lang="en"]) :is(.bhx-label,.bhx-value,.pb-tile-l,.pb-tile-v){overflow-wrap:anywhere}
 /* Purni's status line wraps instead of being cut off. */
 html:not([lang="en"]) .purni-head p{white-space:normal}
+
+/* Theme picker inside the locale pop-up */
+.ns-theme{display:grid;gap:6px;margin-top:12px}
+.ns-theme-label{font-size:var(--fs-label,12px);font-weight:var(--fw-strong,700);opacity:.8}
+.ns-theme-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:12px;background:rgba(127,127,127,.16)}
+.ns-theme-seg button{min-height:36px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:var(--fs-small,13px);font-weight:var(--fw-strong,700);cursor:pointer}
+.ns-theme-seg button.on{background:#1C9A6C;color:#fff}
+
+/* Dark mode: invert the page, then flip media back so photos and maps keep their real colours */
+html[data-theme="dark"]{background:#fff;filter:invert(1) hue-rotate(180deg)}
+html[data-theme="dark"] img,html[data-theme="dark"] video,html[data-theme="dark"] canvas,html[data-theme="dark"] picture,html[data-theme="dark"] iframe,html[data-theme="dark"] [style*="background-image"],html[data-theme="dark"] .ns-no-invert{filter:invert(1) hue-rotate(180deg)}

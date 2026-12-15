@@ -58,7 +58,7 @@ page('bookings', async (ctx) => {
       </div>` : ''}
       <div style="overflow-x:auto">
         <table class="ns-table" style="min-width:820px">
-          <thead><tr>${staff ? '<th class="bk-sel"><input type="checkbox" id="sel-all" aria-label="Select all bookings shown"></th>' : ''}<th>Guest</th><th>Booking</th><th>${roomsMode() ? "Room" : "Room / Bed"}</th><th>Check-in</th><th>Check-out</th>
+          <thead><tr>${staff ? '<th class="bk-sel"><input type="checkbox" class="ns-check" id="sel-all" aria-label="Select all bookings shown"></th>' : ''}<th>Guest</th><th>Booking</th><th>${roomsMode() ? "Room" : "Room / Bed"}</th><th>Check-in</th><th>Check-out</th>
             <th>Amount</th><th>Payment</th><th>Status</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
@@ -250,7 +250,7 @@ page('bookings', async (ctx) => {
   function row(b) {
     const actionable = CAN_CHECK_IN.includes(b.status) || CAN_CHECK_OUT.includes(b.status);
     const sel = !staff ? '' : `<td class="bk-sel">${actionable
-      ? `<input type="checkbox" data-sel="${esc(b.id)}" data-st="${esc(b.status)}" data-code="${esc(b.code)}" aria-label="Select ${esc(b.code)} · ${esc(b.guest_name)}">`
+      ? `<input type="checkbox" class="ns-check" data-sel="${esc(b.id)}" data-st="${esc(b.status)}" data-code="${esc(b.code)}" aria-label="Select ${esc(b.code)} · ${esc(b.guest_name)}">`
       : ''}</td>`;
     return `<tr data-href="booking-detail.html?id=${esc(b.id)}" tabindex="0">${sel}
       <td><div style="display:flex;align-items:center;gap:10px">${avatar(b.guest_name)}<div>

@@ -59,6 +59,23 @@
 
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function write(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
+
+  /* ---------------------------------------------------------------- theme (light / dark / system) */
+  var THEME_KEY = 'ns.theme';
+  var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function getTheme() { var t = read(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'system'; }
+  function applyTheme() {
+    var t = getTheme();
+    var dark = t === 'dark' || (t === 'system' && darkQuery && darkQuery.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }
+  function setTheme(t) {
+    write(THEME_KEY, t === 'system' ? null : t);
+    applyTheme();
+    window.dispatchEvent(new CustomEvent('ns:theme', { detail: t }));
+  }
+  if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
+  applyTheme();
   function getLanguage() { var l = read('ns.lang'); return BY_CODE[l] ? l : 'en'; }
   function chosenLanguage() { return BY_CODE[read('ns.lang')] ? read('ns.lang') : ''; }
   function isPublic() { return PUBLIC_PAGES.indexOf(location.pathname.split('/').pop()) >= 0; }
@@ -394,6 +411,9 @@
         LANGUAGES.map(function (l) { return '<option value="' + l.code + '">' + esc(l.native === l.name ? l.native : l.native + ' — ' + l.name) + '</option>'; }).join('') +
       '</select></label>' +
       '<p class="ns-locale-rate" translate="no" hidden></p>' +
+      '<div class="ns-theme" role="group" aria-label="Appearance"><span class="ns-theme-label">Appearance</span><div class="ns-theme-seg">' +
+        '<button type="button" data-theme-pick="light">Light</button><button type="button" data-theme-pick="dark">Dark</button><button type="button" data-theme-pick="system">Auto</button>' +
+      '</div></div>' +
       '<p class="ns-locale-note" hidden></p>' +
       '<div class="ns-locale-actions"><button type="button" class="ns-locale-cancel">Not now</button><button type="button" class="ns-locale-apply">Apply</button></div>';
     slot.appendChild(pill);
@@ -408,6 +428,14 @@
     var rateLine = pop.querySelector('.ns-locale-rate');
     var C = null;
     var suggestion = '';
+    var themeBtns = pop.querySelectorAll('[data-theme-pick]');
+    function markTheme() {
+      var t = getTheme();
+      themeBtns.forEach(function (b) { var on = b.dataset.themePick === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    }
+    themeBtns.forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.themePick); markTheme(); }); });
+    markTheme();
+    window.addEventListener('ns:theme', markTheme);
 
     function symbolOf(code) { var c = C.CURRENCIES.filter(function (x) { return x.code === code; })[0]; return c ? c.symbol : code; }
     function pillText() {
@@ -501,6 +529,8 @@
   window.NS_LOCALE = {
     languages: LANGUAGES,
     current: getLanguage,
+    theme: getTheme,
+    setTheme: setTheme,
     setLanguage: setLanguage,
     isPublic: isPublic,
     engine: function () { return state.engine; },

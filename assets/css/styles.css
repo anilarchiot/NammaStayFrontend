@@ -333,6 +333,19 @@ textarea.ns-input{height:auto;min-height:72px;padding:12px 14px;resize:vertical}
 .ns-help{font-size:11.5px;color:var(--muted)}
 .ns-error{font-size:12.5px;color:#B23A3A;font-weight:600}
 
+/* Checkbox in the app palette: warm outline (3:1 on white), green tick, dash when partly selected */
+.ns-check{-webkit-appearance:none;appearance:none;flex:none;width:18px;height:18px;margin:0;vertical-align:middle;
+  border:1.5px solid #958B71;border-radius:5px;background:#FFFFFF center/12px 12px no-repeat;cursor:pointer;
+  transition:background-color .15s,border-color .15s}
+.ns-check:checked,.ns-check:indeterminate{background-color:var(--green);border-color:var(--green)}
+.ns-check:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.4 2.4 4.6-5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.ns-check:indeterminate{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+.ns-check:not(:disabled):hover{border-color:var(--green)}
+.ns-check:not(:disabled):is(:checked,:indeterminate):hover{background-color:#178A60;border-color:#178A60}
+.ns-check:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.ns-check:disabled{opacity:.5;cursor:not-allowed}
+@media (forced-colors:active){.ns-check{-webkit-appearance:auto;appearance:auto}}
+
 .ns-pill{display:inline-block;font-size:11px;padding:4px 9px;border-radius:20px;font-weight:700;white-space:nowrap}
 .ns-pill.green{background:#E9F5EE;color:#157A56}
 .ns-pill.amber{background:#FCF0DC;color:#966016}
@@ -1408,8 +1421,7 @@ body.ns-rs-dragging{cursor:col-resize;user-select:none}
 }
 
 /* Bookings: bulk check-in / check-out */
-.bk-sel{width:44px;padding-right:0!important;text-align:center}
-.bk-sel input{width:18px;height:18px;margin:0;vertical-align:middle;accent-color:var(--green);cursor:pointer}
+.ns-table .bk-sel{width:44px;padding-right:0!important;text-align:center}   /* must beat .ns-table th{text-align:left} so the header box lines up with the rows */
 .ns-table tr.is-selected td{background:#EEF7F2}
 .bk-bulk{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--navy);color:var(--cream)}
 .bk-bulk[hidden]{display:none}

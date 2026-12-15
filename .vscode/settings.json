@@ -2,5 +2,6 @@
     "chat.tools.terminal.autoApprove": {
         "git ls-tree": true,
         "egrep": true
-    }
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
 }

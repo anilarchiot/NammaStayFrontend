@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile screens &amp; navigation · TheNammaStay prototype</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="../marketplace/fonts.css">
+<link rel="stylesheet" href="mobile-design.css">
+<link rel="stylesheet" href="../marketplace/travel.css">
+</head>
+<body class="md-page">
+<div class="pg">
+  <div class="pg-intro">
+    <div class="pg-kick">Prototype · tap anything</div>
+    <h1 class="pg-h1">Mobile screens &amp; navigation</h1>
+    <p class="pg-lead">One navigation system for all three apps. Five bottom tabs with labels. Primary actions sit in the thumb zone. Quick actions open in bottom sheets, and everything else is one searchable "More" away. Spacing, cards and splits follow the golden ratio (φ&nbsp;=&nbsp;1.618).</p>
+  </div>
+
+  <div class="pg-bar" role="toolbar" aria-label="Prototype controls">
+    <div class="pg-seg" role="tablist" aria-label="App">
+      <button role="tab" data-app-pick="owner" aria-selected="true">Owner &amp; staff</button>
+      <button role="tab" data-app-pick="guest" aria-selected="false">Guest marketplace</button>
+      <button role="tab" data-app-pick="admin" aria-selected="false">Platform admin</button>
+    </div>
+    <div class="pg-toggles">
+      <label class="pg-tg"><input type="checkbox" id="tg-dark"> Dark mode</label>
+      <label class="pg-tg"><input type="checkbox" id="tg-golden"> Golden-ratio grid</label>
+    </div>
+  </div>
+
+  <p class="pg-app-note" id="app-note"></p>
+  <div class="md-flow" id="flow"></div>
+
+  <h2 class="pg-h2">Where every page lives</h2>
+  <div class="pg-map" id="nav-map"></div>
+
+  <h2 class="pg-h2">Rules behind the design</h2>
+  <div class="pg-rules">
+    <div class="pg-rule"><h3>1 · Five tabs, always labelled</h3><p>Bottom tabs cover the 4 things people do every day plus "More". Labels always show, and an M3-style pill marks the active tab. A tab never changes meaning between screens.</p></div>
+    <div class="pg-rule"><h3>2 · One big "+" for creating</h3><p>The centre button (owner app) opens a sheet of quick actions: new booking, walk-in, payment, scan ID, expense, block dates. Creating is never more than 2 taps away.</p></div>
+    <div class="pg-rule"><h3>3 · Thumb zone first</h3><p>The bottom 38.2% of the screen holds tabs, sheets and the sticky action bar. Top corners only hold low-risk things: back, notifications, property switcher.</p></div>
+    <div class="pg-rule"><h3>4 · Focus mode for tasks</h3><p>Detail screens and flows (check-in, booking, payment) hide the tab bar. They show a back arrow and one clear primary button at the bottom.</p></div>
+    <div class="pg-rule"><h3>5 · Large titles that collapse</h3><p>Every tab opens with a large title that shrinks into a frosted top bar as you scroll, so people always know where they are.</p></div>
+    <div class="pg-rule"><h3>6 · Searchable "More"</h3><p>Every remaining page is grouped by job (front desk, money, channels, setup) and can be found by typing. Nothing from the desktop app is lost.</p></div>
+    <div class="pg-rule"><h3>7 · Friendly by default</h3><p>Tap targets are at least 48&nbsp;px, text meets AA contrast and dark mode is built in. Animations respect reduced motion. Statuses use colour plus text, never colour alone, and every swipe has a visible button.</p></div>
+    <div class="pg-rule"><h3>8 · Local by default</h3><p>Language and currency follow the visitor's location (the existing locale pill). Purni AI hints show up in context instead of in a separate screen.</p></div>
+    <div class="pg-rule pg-rule-phi"><h3>Golden ratio in use</h3><p>Spacing follows Fibonacci steps: 5 · 8 · 13 · 21 · 34 · 55. Hero cards and photos are 1.618 : 1. Bento grids and button pairs split 1.618fr : 1fr. The map sheet rests at 38.2% of the height. Switch on the grid toggle to see the lines.</p>
+      <div class="pg-phi" aria-hidden="true"><i style="width:5px"></i><i style="width:8px"></i><i style="width:13px"></i><i style="width:21px"></i><i style="width:34px"></i><i style="width:55px"></i></div>
+    </div>
+  </div>
+</div>
+<script src="mobile-design-data.js"></script>
+<script src="mobile-design.js"></script>
+</body>
+</html>

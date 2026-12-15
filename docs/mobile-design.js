@@ -1,0 +1,165 @@
+/* Render engine for the mobile navigation prototype. Screen data lives in mobile-design-data.js. */
+(function () {
+  'use strict';
+
+  let current = 'owner';
+  const flowEl = document.getElementById('flow');
+  const mapEl = document.getElementById('nav-map');
+  const noteEl = document.getElementById('app-note');
+
+  const statusBar = (onPhoto) => `<div class="md-status${onPhoto ? ' on-photo' : ''}" aria-hidden="true"><span>9:41</span><span class="md-island"></span><span class="md-status-r">${ic('wifi', 16)}<svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".45"/></svg></span></div>`;
+
+  function activeTab(app, id) {
+    const s = app.screens[id];
+    if (s.tab) return s.tab;
+    return app.tabs.some((t) => Array.isArray(t) && t[0] === id) ? id : null;
+  }
+
+  function tabBar(app, id) {
+    const on = activeTab(app, id);
+    return `<nav class="md-tabbar" aria-label="Main">${app.tabs.map((t) => {
+      if (t === 'fab') return `<button class="md-fab" data-sheet="${app.fab}" aria-label="Quick actions">${ic('plus', 26)}</button>`;
+      const [tid, label, icon] = t;
+      return `<button class="md-tab" data-go="${tid}"${tid === on ? ' aria-current="page"' : ''}><i>${ic(icon)}</i>${label}</button>`;
+    }).join('')}</nav>`;
+  }
+
+  function screenHTML(app, id) {
+    const s = app.screens[id];
+    const topCls = ['md-top', s.push ? 'is-push' : '', s.clear ? 'is-clear' : ''].filter(Boolean).join(' ');
+    const left = s.push ? `<button class="md-icbtn" data-go="${s.back || 'back'}" aria-label="Back">${ic('back')}</button>${s.left || ''}` : (s.left || '');
+    const top = s.full ? '' : `<div class="${topCls}"><div class="md-top-l">${left}</div><div class="md-top-t">${s.title || ''}</div><div class="md-top-r">${s.right || ''}</div></div>`;
+    const bodyCls = ['md-body', s.push ? 'is-push' : '', s.full ? 'full' : ''].filter(Boolean).join(' ');
+    return statusBar(s.clear || s.full) + top +
+      `<div class="${bodyCls}">${s.body()}</div>` +
+      (s.bar ? `<div class="md-actionbar">${s.bar}</div>` : '') +
+      (s.push ? '' : tabBar(app, id)) +
+      `<div class="md-sheet-wrap" aria-hidden="true"><button class="md-scrim" data-close aria-label="Close"></button><div class="md-sheet" role="dialog" aria-modal="true"><div class="md-grab"></div><div class="md-sheet-c"></div></div></div>` +
+      '<div class="md-golden" aria-hidden="true"></div>';
+  }
+
+  function render(phone, id) {
+    const app = APPS[phone.dataset.app];
+    if (id === 'back') id = phone._history.pop() || Object.keys(app.screens)[0];
+    else if (phone.dataset.screen && phone.dataset.screen !== id) phone._history.push(phone.dataset.screen);
+    if (!app.screens[id]) return;
+    if (phone._history.length > 20) phone._history.shift();
+    phone.dataset.screen = id;
+    phone.innerHTML = screenHTML(app, id);
+    const body = phone.querySelector('.md-body');
+    const top = phone.querySelector('.md-top');
+    if (body && top) body.addEventListener('scroll', () => top.classList.toggle('is-solid', body.scrollTop > 34), { passive: true });
+  }
+
+  function openSheet(phone, name) {
+    const fn = APPS[phone.dataset.app].sheets[name];
+    const wrap = phone.querySelector('.md-sheet-wrap');
+    if (!fn || !wrap) return;
+    wrap.querySelector('.md-sheet-c').innerHTML = fn();
+    wrap.classList.add('open');
+    wrap.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeSheet(phone) {
+    const wrap = phone.querySelector('.md-sheet-wrap');
+    if (!wrap) return;
+    wrap.classList.remove('open');
+    wrap.setAttribute('aria-hidden', 'true');
+  }
+
+  function setSeg(phone, key) {
+    const [grp, i] = key.split(':');
+    phone.querySelectorAll(`[data-seg^="${grp}:"]`).forEach((b) => {
+      const on = b.dataset.seg === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on);
+    });
+    phone.querySelectorAll(`[data-panel^="${grp}:"]`).forEach((p) => { p.hidden = p.dataset.panel !== `${grp}:${i}`; });
+  }
+
+  function makePhone(appId, screen, sheet) {
+    const phone = document.createElement('div');
+    phone.className = 'md-phone';
+    phone.dataset.app = appId;
+    phone._history = [];
+    render(phone, screen);
+    if (sheet) openSheet(phone, sheet);
+    return phone;
+  }
+
+  document.addEventListener('click', (e) => {
+    const phone = e.target.closest('.md-phone');
+    if (!phone) return;
+    const t = e.target;
+    let el;
+
+    if ((el = t.closest('[data-heart]'))) {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.toggle('on');
+      return;
+    }
+    if ((el = t.closest('[data-close]'))) { closeSheet(phone); return; }
+    if ((el = t.closest('[data-bed]'))) {
+      if (el.classList.contains('taken')) return;
+      el.parentElement.querySelectorAll('[data-bed]').forEach((b) => b.classList.toggle('sel', b === el));
+      const label = phone.querySelector('[data-bedlabel]');
+      if (label) label.textContent = `Bed ${el.dataset.bed || el.textContent.trim()} · free cancel`;
+      return;
+    }
+    if ((el = t.closest('[data-pay]'))) {
+      el.parentElement.querySelectorAll('[data-pay]').forEach((b) => b.classList.toggle('on', b === el));
+      return;
+    }
+    if ((el = t.closest('[data-chip]'))) {
+      el.parentElement.querySelectorAll('[data-chip]').forEach((b) => b.classList.toggle('on', b === el));
+      return;
+    }
+    if ((el = t.closest('[data-seg]'))) { setSeg(phone, el.dataset.seg); return; }
+    if ((el = t.closest('[data-seg-jump]'))) {
+      setSeg(phone, el.dataset.segJump);
+      const target = phone.querySelector(`[data-seg="${el.dataset.segJump}"]`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if ((el = t.closest('[data-sheet]'))) { openSheet(phone, el.dataset.sheet); return; }
+    if ((el = t.closest('[data-go]'))) {
+      render(phone, el.dataset.go);
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.md-sheet-wrap.open').forEach((w) => closeSheet(w.closest('.md-phone')));
+  });
+
+  function showApp(appId) {
+    current = appId;
+    const app = APPS[appId];
+    document.querySelectorAll('[data-app-pick]').forEach((b) => b.setAttribute('aria-selected', b.dataset.appPick === appId));
+    noteEl.textContent = app.note;
+    flowEl.innerHTML = '';
+    app.flow.forEach((f, n) => {
+      const fig = document.createElement('figure');
+      fig.appendChild(makePhone(appId, f.screen, f.sheet));
+      const cap = document.createElement('figcaption');
+      cap.innerHTML = `<b>${n + 1}</b><h3>${f.cap}</h3><p>${f.desc}</p>`;
+      fig.appendChild(cap);
+      flowEl.appendChild(fig);
+    });
+    flowEl.scrollLeft = 0;
+    mapEl.innerHTML = app.map.map(([icon, title, items]) =>
+      `<div class="pg-map-col"><h3>${ic(icon, 20)}${title}</h3><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul></div>`).join('');
+  }
+
+  document.querySelectorAll('[data-app-pick]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.appPick !== current) showApp(b.dataset.appPick);
+  }));
+  document.getElementById('tg-dark').addEventListener('change', (e) => {
+    if (e.target.checked) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+  });
+  document.getElementById('tg-golden').addEventListener('change', (e) => document.body.classList.toggle('show-golden', e.target.checked));
+
+  showApp('owner');
+})();
