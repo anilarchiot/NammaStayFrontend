@@ -23,10 +23,12 @@ const shellOut = path.join(output, 'assets', 'mobile');
 fs.mkdirSync(shellOut, { recursive: true });
 for (const [from, to] of [
   [path.join(root, 'docs', 'mobile-design.css'), 'mobile-design.css'],
-  [path.join(root, 'docs', 'mobile-design-data.js'), 'mobile-design-data.js'],
   [path.join(__dirname, 'shell', 'app-shell.css'), 'app-shell.css'],
-  [path.join(__dirname, 'shell', 'app-shell.js'), 'app-shell.js']
+  [path.join(__dirname, 'shell', 'native.js'), 'native.js']
 ]) fs.copyFileSync(from, path.join(shellOut, to));
+// Icons and layout helpers only: everything before the prototype's sample data (APPS). No sample data ships in the app.
+const design = fs.readFileSync(path.join(root, 'docs', 'mobile-design-data.js'), 'utf8');
+fs.writeFileSync(path.join(shellOut, 'ui.js'), design.slice(0, design.indexOf('const APPS')));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'app.html'));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'index.html'));
 

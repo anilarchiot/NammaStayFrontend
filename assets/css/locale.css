@@ -89,4 +89,21 @@ html:not([lang="en"]) .purni-head p{white-space:normal}
 
 /* Dark mode: invert the page, then flip media back so photos and maps keep their real colours */
 html[data-theme="dark"]{background:#fff;filter:invert(1) hue-rotate(180deg)}
+/* Login in the app: use the app's navy dark palette instead of the inverted page */
+html[data-theme="dark"]:has(.ns-page-login){filter:none;background:#0A1230}
+html[data-theme="dark"] .ns-page-login{background:#0A1230;color:#EEF1F8}
+html[data-theme="dark"] .ns-page-login .ns-login,html[data-theme="dark"] .ns-page-login .ns-login-main{background:#0A1230}
+html[data-theme="dark"] .ns-page-login .ns-login-main div[style*="#101A3D"],html[data-theme="dark"] .ns-page-login .ns-login-main label{color:#EEF1F8!important}
+html[data-theme="dark"] .ns-page-login .ns-login-main div[style*="#6B7280"],html[data-theme="dark"] .ns-page-login .ns-login-main label[style*="#6B7280"]{color:#A6AEC4!important}
+html[data-theme="dark"] .ns-page-login .ns-login-main input[type="text"],html[data-theme="dark"] .ns-page-login .ns-login-main input[type="password"],html[data-theme="dark"] .ns-page-login .ns-login-main input[type="email"]{background:#131D44!important;border-color:rgba(255,255,255,.09)!important;color:#EEF1F8!important}
+html[data-theme="dark"] .ns-page-login .ns-login-main input::placeholder{color:#7F89A6}
+html[data-theme="dark"] .ns-page-login .ns-login-main a,html[data-theme="dark"] .ns-page-login .ns-login-brand span span{color:#5FD8A8}
+html[data-theme="dark"] .ns-page-login .ns-login-brand span{color:#EEF1F8}
+html[data-theme="dark"] .ns-page-login .ns-login-main a[style*="#1C9A6C"]{background:#2FBF88!important;color:#05261A!important}
+html[data-theme="dark"] .ns-page-login .ns-login-main div[style*="E7DFC7"]{background:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] .ns-page-login .ns-login-main div[style*="C9C2A9"]{color:#7F89A6!important}
+html[data-theme="dark"] .ns-page-login .ns-login-brand img{background:#FBF3DE;border-radius:10px;padding:4px;box-sizing:border-box}
+html[data-theme="dark"] .ns-page-login .login-admin-link{background:rgba(47,191,136,.16)!important;border-color:rgba(255,255,255,.09)!important;color:#5FD8A8!important}
+html[data-theme="dark"] .ns-page-login .ns-locale,html[data-theme="dark"] .ns-page-login [class*="ns-locale"]{background:#131D44!important;color:#EEF1F8!important}
+html[data-theme="dark"] .ns-page-login .ns-login-main [style*="E2DAC4"]:not(input){border-color:rgba(255,255,255,.09)!important}
 html[data-theme="dark"] img,html[data-theme="dark"] video,html[data-theme="dark"] canvas,html[data-theme="dark"] picture,html[data-theme="dark"] iframe,html[data-theme="dark"] [style*="background-image"],html[data-theme="dark"] .ns-no-invert{filter:invert(1) hue-rotate(180deg)}

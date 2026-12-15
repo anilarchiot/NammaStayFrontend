@@ -15,3 +15,29 @@ html,body.md-app-body{margin:0;height:100%;background:#FBF6E9;overscroll-behavio
 .md-app .md-mapsheet{bottom:calc(55px + var(--sab))}
 .md-app .md-float{bottom:calc(55px + var(--sab) + 38.2% + var(--s3))}
 .md-app button{touch-action:manipulation}
+.nv-boot{position:absolute;inset:0;display:grid;place-items:center;padding:var(--s4)}
+.nv-skel{display:block;height:110px;border-radius:var(--r2)}
+.nv-empty{display:grid;gap:var(--s2);text-align:center;padding:var(--s5) var(--s4);font-family:var(--font-body)}
+.nv-empty b{font-family:var(--font-head);font-size:var(--fs-h3);font-weight:var(--fw-heading)}
+.nv-empty span{font-size:var(--fs-small);color:var(--m-muted)}
+.nv-form{display:grid;gap:var(--s3)}
+.nv-f{display:grid;gap:6px}
+.nv-f>span{font-size:var(--fs-label);font-weight:var(--fw-strong);color:var(--m-muted)}
+.nv-in,.nv-search{width:100%;min-height:48px;padding:0 var(--s3);border:1px solid var(--m-line);border-radius:var(--r2);background:var(--m-surface);color:var(--m-text);font-family:var(--font-body);font-size:var(--fs-input);font-weight:var(--fw-body);outline:0}
+textarea.nv-in{padding:var(--s3);min-height:84px}
+.nv-in:focus,.nv-search:focus{border-color:var(--m-accent)}
+.nv-search{border:0;background:transparent;min-height:40px;padding:0}
+.md-search{display:flex;align-items:center;gap:var(--s2)}
+.md-search .nv-search{flex:1}
+.nv-chk{display:flex;align-items:center;gap:var(--s2);padding:6px 0;font-size:var(--fs-small)}
+.nv-ai{display:flex;width:100%;text-align:left;border:0;cursor:pointer}
+.nv-bars{display:flex;align-items:flex-end;gap:var(--s2);height:96px}
+.nv-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.nv-bars i{width:100%;border-radius:6px;background:var(--m-accent);min-height:4px}
+.nv-bars small{font-size:var(--fs-kicker);color:var(--m-muted)}
+.nv-pick.sel{background:rgba(47,191,136,.14)}
+.nv-kind{margin:0}
+.md-top-r a.md-icbtn,.md-group a.md-row{display:flex;align-items:center;text-decoration:none;color:inherit}
+#nv-toast{position:fixed;left:50%;bottom:calc(var(--sab,20px) + 84px);transform:translate(-50%,20px);max-width:88%;padding:12px 18px;border-radius:14px;background:#0E1B3D;color:#FBF3DE;font-family:var(--font-body);font-size:var(--fs-small);font-weight:var(--fw-strong);opacity:0;pointer-events:none;transition:.25s;z-index:99}
+#nv-toast.bad{background:#B3261E}
+#nv-toast.show{opacity:1;transform:translate(-50%,0)}
