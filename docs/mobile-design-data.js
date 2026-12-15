@@ -177,35 +177,276 @@ APPS.owner = {
     more: {
       title: 'More', large: true,
       body: () => {
-        const it = (i, t, hot) => `<button class="${hot ? 'hot' : ''}"><i>${ic(i)}</i>${t}</button>`;
+        const it = (i, t, hot, go) => `<button class="${hot ? 'hot' : ''}" ${go ? `data-go="${go}"` : ''}><i>${ic(i)}</i>${t}</button>`;
         return `${LT('More')}
         <div class="md-search">${ic('search', 20)}<span>Find any page or setting</span></div>
-        <div class="md-sec"><button class="md-card md-row" style="padding:var(--s3) var(--s4)">${av('AK', 160)}<span class="md-row-m"><span class="md-row-t">Anil Kumar</span><span class="md-row-s">Owner · 2 properties · Pro plan</span></span>${ic('chev', 18)}</button></div>
-        <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${it('calendar', 'Calendar', 1)}${it('wallet', 'Payments', 1)}${it('sparkle', 'House-keeping')}${it('doc', 'Form C')}${it('people', 'Groups')}${it('user', 'Guests')}${it('star', 'Events')}${it('checkin', 'Day visitors')}</div></div></div>
-        <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${it('chart', 'Reports', 1)}${it('trend', 'Revenue')}${it('receipt', 'Expenses')}${it('pg', 'PG rent')}</div></div></div>
-        <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${it('link', 'Channel manager')}${it('globe', 'OTAs')}${it('map', 'Free listing')}${it('chat', 'WhatsApp')}</div></div></div>
-        <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${it('bed', 'Rooms &amp; beds')}${it('building', 'Branches')}${it('users', 'Team')}${it('sliders', 'Settings')}</div></div></div>
+        <div class="md-sec"><button class="md-card md-row" data-go="settings" style="padding:var(--s3) var(--s4)">${av('AK', 160)}<span class="md-row-m"><span class="md-row-t">Anil Kumar</span><span class="md-row-s">Owner · 2 properties · Pro plan</span></span>${ic('chev', 18)}</button></div>
+        <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${it('calendar', 'Calendar', 1, 'calendar')}${it('wallet', 'Payments', 1, 'payments')}${it('sparkle', 'House-keeping', 0, 'housekeeping')}${it('doc', 'Form C', 0, 'formc')}${it('people', 'Groups', 0, 'groups')}${it('user', 'Guests', 0, 'guests')}${it('star', 'Events', 0, 'events')}${it('checkin', 'Day visitors', 0, 'dayvisits')}</div></div></div>
+        <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${it('chart', 'Reports', 1, 'reports')}${it('trend', 'Revenue', 0, 'reports')}${it('receipt', 'Expenses', 0, 'expenses')}${it('pg', 'PG rent', 0, 'pgrent')}</div></div></div>
+        <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${it('link', 'Channel manager', 0, 'channels')}${it('globe', 'OTAs', 0, 'channels')}${it('map', 'Free listing', 0, 'listing')}${it('chat', 'WhatsApp', 0, 'whatsapp')}</div></div></div>
+        <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${it('bed', 'Rooms &amp; beds', 0, 'roomsetup')}${it('building', 'Branches', 0, 'branches')}${it('users', 'Team', 0, 'team')}${it('sliders', 'Settings', 0, 'settings')}</div></div></div>
         <div class="md-group md-card">
-          ${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'Language &amp; currency', 'Deutsch · € (follows your location)', ic('chev', 18))}
-          ${row(`<span class="md-ib">${ic('help', 20)}</span>`, 'Help &amp; Ask Purni', 'Chat, guides, WhatsApp support', ic('chev', 18))}
+          ${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'Language &amp; currency', 'Deutsch · € (follows your location)', ic('chev', 18), 'appearance')}
+          ${row(`<span class="md-ib">${ic('help', 20)}</span>`, 'Help &amp; Ask Purni', 'Chat, guides, WhatsApp support', ic('chev', 18), 'help')}
+          ${row(`<span class="md-ib">${ic('bell', 20)}</span>`, 'Notifications', '3 new', ic('chev', 18), 'notifications')}
+          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'Appearance', 'Light · Dark', ic('chev', 18), 'appearance')}
           ${row(`<span class="md-ib">${ic('logout', 20)}</span>`, 'Sign out', '', '')}</div>`;
       }
+    },
+    calendar: {
+      title: 'Calendar', push: true, back: 'more', tab: 'more',
+      right: `<button class="md-icbtn" aria-label="Filters">${ic('filter')}</button>`,
+      body: () => `${LT('October 2025', '50 beds · 41 occupied tonight')}
+        ${chips(['This week', 'Next 14 days', 'Month'])}
+        <div class="md-wk"><span></span><span>14</span><span class="today">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
+          ${[['A1', [['st-occ', 1, 3, 'Arjun'], ['st-arr', 4, 7, 'Lucas']]], ['A2', [['st-occ', 1, 4, 'Malik'], ['st-free', 5, 8, 'free']]], ['A3', [['st-arr', 2, 5, 'Ananya']]], ['B1', [['st-arr', 2, 6, 'Elena']]], ['B4', [['st-occ', 1, 3, 'Sofia'], ['st-cln', 3, 4, '']]], ['C1', [['st-occ', 1, 5, 'Vikram']]], ['P2', [['st-arr', 2, 5, 'Kenji'], ['st-blk', 6, 8, '']]]]
+            .map(([b, bars], r) => `<b style="grid-row:${r + 2}">${b}</b>${bars.map(([c, s, e, n]) => `<div class="md-bar ${c}" style="grid-row:${r + 2};grid-column:${s + 1}/${e + 1}">${n}</div>`).join('')}`).join('')}</div>
+        <div class="md-legend"><span><i class="st-free"></i>Free</span><span><i class="st-occ"></i>In-house</span><span><i class="st-arr"></i>Arriving</span><span><i class="st-cln"></i>Cleaning</span><span><i class="st-blk"></i>Blocked</span></div>
+        <p class="md-muted" style="padding:0 var(--s4)">Tap a bar to open the booking; long-press an empty cell to book or block.</p>`
+    },
+    payments: {
+      title: 'Payments', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Payments', 'This month · 128 bookings')}
+        <div class="md-sec"><div class="md-bento">
+          <div class="md-tile">${ic('wallet')}<span><span class="md-tile-n">₹3.82L</span><br><span class="md-tile-l">Collected</span></span></div>
+          <div class="md-tile warn">${ic('receipt')}<span><span class="md-tile-n">₹41k</span><br><span class="md-tile-l">Outstanding</span></span></div></div></div>
+        ${chips(['All', 'UPI', 'Cash', 'Card', 'OTA'])}
+        <div class="md-date">Today</div><div class="md-group md-card">
+          ${row(`<span class="md-ib g">${ic('upi', 20)}</span>`, 'Elena Rossi', 'NS-1042 · UPI · 11:20', '<b>₹1,200</b>', 'detail')}
+          ${row(`<span class="md-ib g">${ic('cash', 20)}</span>`, 'Priya Nair', 'NS-1046 · Cash · 10:05', '<b>₹1,950</b>', 'detail')}
+          ${row(`<span class="md-ib g">${ic('card', 20)}</span>`, 'Malik Diallo', 'NS-1040 · Card · 09:40', '<b>₹3,100</b>', 'detail')}</div>
+        <div class="md-date">Yesterday</div><div class="md-group md-card">
+          ${row(`<span class="md-ib g">${ic('upi', 20)}</span>`, 'Sofia Lind', 'NS-1031 · UPI', '<b>₹2,600</b>', 'detail')}
+          ${row(`<span class="md-ib">${ic('cash', 20)}</span>`, 'Arjun Mehta', 'NS-1029 · Cash · part-paid', pill('₹1,400 due', 'warn'), 'detail')}</div>`,
+      bar: `<button class="md-btn" data-sheet="pay">${ic('plus', 20)}Take payment</button>`
+    },
+    housekeeping: {
+      title: 'Housekeeping', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Housekeeping', '5 to clean · 2 in progress · 12 ready')}
+        <div class="md-sec"><div class="md-bento">
+          <div class="md-tile warn">${ic('sparkle')}<span><span class="md-tile-n">5</span><br><span class="md-tile-l">Dirty</span></span></div>
+          <div class="md-tile">${ic('tool')}<span><span class="md-tile-n">2</span><br><span class="md-tile-l">Cleaning</span></span></div></div></div>
+        ${chips(['All', 'Dirty', 'Cleaning', 'Ready', 'Blocked'])}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'A5 · Mixed dorm A', 'Checked out 10:40 · Ravi', `<span class="md-btn sm">Start</span>`)}
+          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'B4 · Female dorm B', 'Checked out 11:05 · Meena', `<span class="md-btn sm">Done</span>`)}
+          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'C2 · Mixed dorm C', 'Checked out 09:15', `<span class="md-btn sm">Start</span>`)}
+          ${row(`<span class="md-ib g">${ic('check', 20)}</span>`, 'P2 · Private room', 'Ready for 6 PM arrival', pill('Ready'))}
+          ${row(`<span class="md-ib">${ic('tool', 20)}</span>`, 'P3 · Private room', 'AC repair until Sat', pill('Blocked', 'muted'))}</div>`
+    },
+    formc: {
+      title: 'Form C', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Form C', 'Foreign guests · due within 24 h')}
+        <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('doc', 18)}</span><div><p style="margin:0"><b>2 forms due today.</b> Drafts are created from the ID scan; review and mark them filed.</p></div></div></div>
+        ${chips(['Due <em>2</em>', 'Filed', 'All'])}
+        <div class="md-group md-card">
+          ${row(av('ER', 150), 'Elena Rossi', 'Italy · Passport · arrived 15 Oct', pill('Due today', 'bad'), 'detail')}
+          ${row(av('KM', 210), 'Kenji Mori', 'Japan · Passport · arrives 6 PM', pill('Due 16 Oct', 'warn'), 'detail')}
+          ${row(av('SL', 270), 'Sofia Lind', 'Sweden · Passport · 12 Oct', pill('Filed'), 'detail')}
+          ${row(av('NT', 0), 'Noah Turner', 'UK · Passport · 13 Oct', pill('Filed'), 'detail')}</div>`,
+      bar: `<button class="md-btn block">${ic('check', 20)}Mark selected as filed</button>`
+    },
+    groups: {
+      title: 'Groups', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Groups', 'Multi-room and multi-guest stays')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('people', 20)}</span>`, 'Bengaluru Trekkers', '4 rooms · 12 guests · 17–20 Oct', `<b>₹38,400</b>${pill('₹12,000 due', 'warn')}`, 'detail')}
+          ${row(`<span class="md-ib">${ic('people', 20)}</span>`, 'Infosys offsite', '6 rooms · 14 guests · 24–26 Oct', `<b>₹52,000</b>${pill('Paid')}`, 'detail')}
+          ${row(`<span class="md-ib">${ic('people', 20)}</span>`, 'Wedding party · Mehta', '5 rooms · 10 guests · 1–3 Nov', `<b>₹44,500</b>${pill('Advance paid', 'info')}`, 'detail')}</div>`,
+      bar: `<button class="md-btn block">${ic('plus', 20)}New group booking</button>`
+    },
+    guests: {
+      title: 'Guests', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Guests', '1,204 guests · 188 repeat')}
+        <div class="md-search">${ic('search', 20)}<span>Search name, phone or email</span></div>
+        ${chips(['All', 'Repeat', 'Foreign', 'Blocked'])}
+        <div class="md-group md-card">
+          ${row(av('ER', 150), 'Elena Rossi', 'Italy · 3 stays · ₹7,200 spent', ic('chev', 18), 'guestprofile')}
+          ${row(av('AM', 90), 'Arjun Mehta', 'Mumbai · 5 stays · ₹11,400 spent', ic('chev', 18), 'guestprofile')}
+          ${row(av('KM', 210), 'Kenji Mori', 'Japan · 1 stay', ic('chev', 18), 'guestprofile')}
+          ${row(av('PN', 330), 'Priya Nair', 'Kochi · 2 stays', ic('chev', 18), 'guestprofile')}
+          ${row(av('VR', 190), 'Vikram Rao', 'Hyderabad · 4 stays', ic('chev', 18), 'guestprofile')}</div>`
+    },
+    guestprofile: {
+      title: 'Guest', push: true, back: 'guests', tab: 'more',
+      right: `<button class="md-icbtn" aria-label="Call guest">${ic('phone', 20)}</button><button class="md-icbtn" aria-label="WhatsApp">${ic('chat', 20)}</button>`,
+      body: () => `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${av('ER', 150, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">Elena Rossi</h2><div class="md-muted">Italy · +39 347 •••• 12</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Repeat guest', 'info')}</div></div></div>
+        <div class="md-sec"><div class="md-card">${kv('Stays', '3')}${kv('Nights', '9')}${kv('Total spent', '₹7,200')}${kv('Last stay', '15 Oct 2025')}${kv('ID', 'Passport on file')}</div></div>
+        <div class="md-sec">${secH('Stay history')}<div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('bed', 20)}</span>`, 'NS-1042 · Lower B1', '15–18 Oct 2025', '<b>₹2,400</b>', 'detail')}
+          ${row(`<span class="md-ib">${ic('bed', 20)}</span>`, 'NS-0871 · Lower B2', '2–5 Mar 2025', '<b>₹2,100</b>', 'detail')}</div></div>`,
+      bar: `<button class="md-btn block" data-go="newbooking">${ic('plus', 20)}New booking</button>`
+    },
+    events: {
+      title: 'Events &amp; activities', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Events &amp; activities', 'Sell experiences to guests')}
+        ${seg('ev', ['Upcoming', 'Activities'])}
+        ${panel('ev', 0, `<div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('star', 20)}</span>`, 'Rooftop open mic', 'Fri 17 Oct · 8 PM · 24 going', '<b>₹300</b>')}
+          ${row(`<span class="md-ib">${ic('star', 20)}</span>`, 'Sunday brunch &amp; walk', 'Sun 19 Oct · 10 AM · 11 going', '<b>₹450</b>')}</div>`)}
+        ${panel('ev', 1, `<div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('pin', 20)}</span>`, 'Nandi Hills sunrise', '6 h · 8 slots left', '<b>₹1,200</b>')}
+          ${row(`<span class="md-ib">${ic('pin', 20)}</span>`, 'Heritage food walk', '3 h · 5 slots left', '<b>₹800</b>')}</div>`)}`,
+      bar: `<button class="md-btn block">${ic('plus', 20)}Add event</button>`
+    },
+    dayvisits: {
+      title: 'Day visitors', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Day visitors', 'Thu 15 Oct')}
+        <div class="md-sec"><div class="md-bento">
+          <div class="md-tile">${ic('user')}<span><span class="md-tile-n">18</span><br><span class="md-tile-l">People · 7 visits</span></span></div>
+          <div class="md-tile">${ic('wallet')}<span><span class="md-tile-n">₹6.4k</span><br><span class="md-tile-l">Collected</span></span></div></div></div>
+        <div class="md-group md-card">
+          ${row(av('RK', 20), 'Rahul K. · 4 people', 'Lunch + pool · 12:30 PM', pill('Arrived'))}
+          ${row(av('DS', 300), 'Divya S. · 2 people', 'Day pass · 2:00 PM', pill('Expected', 'info'))}
+          ${row(av('TG', 140), 'Team Gaia · 8 people', 'Workshop + lunch · 1:00 PM', pill('₹2,000 due', 'warn'))}</div>`,
+      bar: `<button class="md-btn block">${ic('plus', 20)}Add visit</button>`
+    },
+    reports: {
+      title: 'Reports', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Reports', 'October 2025')}
+        ${chips(['This month', 'Last month', '90 days', 'Year'])}
+        <div class="md-sec"><div class="md-hero"><div><div class="md-hero-k">Revenue</div><div class="md-hero-n">₹3.82L</div><div class="md-hero-s">▲ 12% vs September · 78% occupancy</div></div>${ring(78)}</div></div>
+        <div class="md-sec"><div class="md-card">${kv('Room revenue', '₹3.41L')}${kv('Extras &amp; food', '₹41,000')}${kv('Expenses', '₹1.12L')}${kv('Profit', '₹2.70L', 'total')}</div></div>
+        <div class="md-sec">${secH('Revenue by source')}<div class="md-card">
+          ${kv('Direct', '₹1.62L')}<div class="md-progress"><i style="width:42%"></i></div>${kv('Booking.com', '₹1.05L')}<div class="md-progress"><i style="width:28%"></i></div>${kv('Hostelworld', '₹0.88L')}<div class="md-progress"><i style="width:23%"></i></div></div></div>`
+    },
+    expenses: {
+      title: 'Expenses', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Expenses', 'October · ₹1.12L')}
+        ${chips(['All', 'Salaries', 'Utilities', 'Supplies', 'Repairs'])}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('receipt', 20)}</span>`, 'Housekeeping supplies', 'Supplies · 14 Oct', '<b>₹3,200</b>')}
+          ${row(`<span class="md-ib">${ic('receipt', 20)}</span>`, 'Electricity bill', 'Utilities · 12 Oct', '<b>₹18,450</b>')}
+          ${row(`<span class="md-ib">${ic('receipt', 20)}</span>`, 'Staff salaries', 'Salaries · 1 Oct', '<b>₹64,000</b>')}
+          ${row(`<span class="md-ib">${ic('tool', 20)}</span>`, 'AC repair · P3', 'Repairs · 9 Oct', '<b>₹4,800</b>')}</div>`,
+      bar: `<button class="md-btn block" data-sheet="expense">${ic('plus', 20)}Add expense</button>`
+    },
+    pgrent: {
+      title: 'PG rent', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('PG rent', 'Namma Nest PG · October')}
+        <div class="md-sec"><div class="md-bento">
+          <div class="md-tile">${ic('wallet')}<span><span class="md-tile-n">₹2.4L</span><br><span class="md-tile-l">Collected</span></span></div>
+          <div class="md-tile warn">${ic('receipt')}<span><span class="md-tile-n">₹38k</span><br><span class="md-tile-l">Due · 4 tenants</span></span></div></div></div>
+        ${chips(['All', 'Due', 'Paid'])}
+        <div class="md-group md-card">
+          ${row(av('NR', 60), 'Nisha R. · Room 101', 'Due 5 Oct · ₹9,500', `<span class="md-btn sm" data-sheet="pay">Record</span>`)}
+          ${row(av('KS', 200), 'Karthik S. · Room 104', 'Due 5 Oct · ₹8,500', `<span class="md-btn sm" data-sheet="pay">Record</span>`)}
+          ${row(av('MP', 120), 'Meera P. · Room 202', 'Paid 3 Oct', pill('Paid'))}
+          ${row(av('AB', 280), 'Aman B. · Room 205', 'Paid 4 Oct', pill('Paid'))}</div>`
+    },
+    channels: {
+      title: 'Channel manager', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Channel manager', 'Rates and availability sync')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib g">${ic('globe', 20)}</span>`, 'Booking.com', 'Synced 2 min ago', pill('Live'))}
+          ${row(`<span class="md-ib g">${ic('globe', 20)}</span>`, 'Hostelworld', 'Synced 2 min ago', pill('Live'))}
+          ${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'Airbnb', 'Last sync failed 1 h ago', pill('Retry', 'bad'))}
+          ${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'MakeMyTrip', 'Not connected', pill('Connect', 'muted'))}</div>
+        <p class="md-muted" style="padding:var(--s3) var(--s4)">Every booking you take here updates all channels automatically.</p>`,
+      bar: `<button class="md-btn block">${ic('link', 20)}Sync now</button>`
+    },
+    listing: {
+      title: 'Free listing', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Free listing', 'Your page on the NammaStay marketplace')}
+        <div class="md-sec">${photo(G.sunset, '<span class="md-photo-tag">Live</span>', '', 'height:160px')}</div>
+        <div class="md-sec"><div class="md-card">${kv('Visibility', 'Public')}${kv('Photos', '12')}${kv('Profile complete', '86%')}<div class="md-progress"><i style="width:86%"></i></div></div></div>
+        <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p style="margin:0"><b>Purni:</b> add 3 more photos of the dorm to get more bookings.</p></div></div></div>`,
+      bar: `<button class="md-btn block">Edit listing</button>`
+    },
+    whatsapp: {
+      title: 'WhatsApp', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('WhatsApp', 'Message templates for guests')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib g">${ic('chat', 20)}</span>`, 'Booking confirmation', 'Sent on every new booking', pill('On'))}
+          ${row(`<span class="md-ib g">${ic('chat', 20)}</span>`, 'Payment link (UPI)', 'Sent when balance is due', pill('On'))}
+          ${row(`<span class="md-ib">${ic('chat', 20)}</span>`, 'Check-in reminder', '1 day before arrival', 'Off')}
+          ${row(`<span class="md-ib">${ic('chat', 20)}</span>`, 'Review request', 'After check-out', 'Off')}</div>`
+    },
+    roomsetup: {
+      title: 'Rooms &amp; beds', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Rooms &amp; beds', '3 room types · 50 beds')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('bed', 20)}</span>`, 'Mixed dorm A', '6 beds · ₹650 / bed', ic('chev', 18))}
+          ${row(`<span class="md-ib">${ic('bed', 20)}</span>`, 'Female dorm B', '4 beds · ₹700 / bed', ic('chev', 18))}
+          ${row(`<span class="md-ib">${ic('bed', 20)}</span>`, 'Private rooms', '4 rooms · ₹2,100 / night', ic('chev', 18))}</div>`,
+      bar: `<button class="md-btn block">${ic('plus', 20)}Add room</button>`
+    },
+    branches: {
+      title: 'Branches', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Branches', '2 properties · today')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib g">${ic('building', 20)}</span>`, 'Social Backpackers', '41/50 beds · 6 arriving · ₹38.4k today', ic('chev', 18), 'home')}
+          ${row(`<span class="md-ib">${ic('pg', 20)}</span>`, 'Namma Nest PG', '29/32 beds · ₹2.4L this month', ic('chev', 18), 'home')}</div>
+        <div class="md-sec"><div class="md-card">${kv('Combined revenue (month)', '₹6.2L')}${kv('Combined expenses', '₹2.1L')}${kv('Profit', '₹4.1L', 'total')}</div></div>`
+    },
+    team: {
+      title: 'Team', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Team', 'Who can access this property')}
+        <div class="md-group md-card">
+          ${row(av('AK', 160), 'Anil Kumar', 'anil@example.com', pill('Owner', 'info'))}
+          ${row(av('RS', 40), 'Ravi S.', 'Front desk', pill('Staff', 'muted'))}
+          ${row(av('MP', 300), 'Meena P.', 'Housekeeping', pill('Staff', 'muted'))}</div>`,
+      bar: `<button class="md-btn block" data-sheet="member">${ic('plus', 20)}Add member</button>`
+    },
+    settings: {
+      title: 'Settings', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Settings', 'Property details')}
+        <div class="md-sec"><div class="md-card">${field('Property name', 'Social Backpackers')}${field('Phone', '+91 98765 43210')}${field('Email', 'hello@socialbackpackers.in')}${field('Address', '12, 4th Block, Koramangala')}${field('City', 'Bengaluru')}${field('UPI ID', 'socialbp@upi')}</div></div>
+        <div class="md-group md-card">${row(`<span class="md-ib">${ic('lock', 20)}</span>`, 'ID retention', 'Delete ID photos after 90 days', ic('chev', 18))}</div>`,
+      bar: `<button class="md-btn block">Save changes</button>`
+    },
+    notifications: {
+      title: 'Notifications', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Notifications', '3 new')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('doc', 20)}</span>`, 'Form C due', 'Elena Rossi · due today', '2 h', 'formc')}
+          ${row(`<span class="md-ib">${ic('wallet', 20)}</span>`, 'Payment received', 'Kenji Mori paid ₹1,200 via UPI', '3 h', 'payments')}
+          ${row(`<span class="md-ib">${ic('list', 20)}</span>`, 'New booking', 'NS-1049 · Tom O’Neill · Airbnb', '5 h', 'bookings')}</div>`
+    },
+    help: {
+      title: 'Help', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Help &amp; Ask Purni', 'We reply in minutes')}
+        <div class="md-group md-card">
+          ${row(`<span class="md-ib g">${ic('chat', 20)}</span>`, 'WhatsApp support', '+91 80985 66636', ic('chev', 18))}
+          ${row(`<span class="md-ib">${ic('phone', 20)}</span>`, 'Call us', '+91 80985 66636', ic('chev', 18))}
+          ${row(`<span class="md-ib">${ic('inbox', 20)}</span>`, 'Email', 'thenammastay@gmail.com', ic('chev', 18))}
+          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'Ask Purni', 'Guides and quick answers', ic('chev', 18))}</div>`
+    },
+    appearance: {
+      title: 'Appearance', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Appearance', 'App only · the website stays light')}
+        <div class="md-sec"><div class="md-card">
+          <button class="md-pay on" data-pay><span class="md-ib">${ic('sparkle', 20)}</span><span><b>Light</b><br><span class="md-muted">Default look</span></span><i class="md-radio"></i></button>
+          <button class="md-pay" data-pay><span class="md-ib">${ic('orbit', 20)}</span><span><b>Dark</b><br><span class="md-muted">Easier at night</span></span><i class="md-radio"></i></button></div></div>
+        <div class="md-group md-card">${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'Language &amp; currency', 'Follows your location', ic('chev', 18))}</div>`
+    },
+    newbooking: {
+      title: 'New booking', push: true, back: 'bookings', tab: 'bookings',
+      body: () => `<div class="md-sec" style="margin-top:var(--s2)"><div class="md-steps"><div class="md-step now"><i>1</i>Dates</div><div class="md-step"><i>2</i>Bed</div><div class="md-step"><i>3</i>Guest</div></div></div>
+        <div class="md-sec"><div class="md-card">${field('Check-in', 'Thu 15 Oct')}${field('Check-out', 'Sun 18 Oct')}${field('Guests', '2')}</div></div>
+        <div class="md-sec">${secH('Available beds')}<div class="md-beds">${['A4', 'B2', 'C3', 'P4'].map((b) => `<button class="md-bedt st-free"><span>${b}</span><small>free</small></button>`).join('')}</div></div>
+        <div class="md-sec"><div class="md-card">${field('Guest name')}${field('Phone')}${kv('Total', '₹1,950', 'total')}</div></div>`,
+      bar: `<button class="md-btn ghost" data-go="checkin">Walk-in</button><button class="md-btn" data-go="detail">Create booking</button>`
     }
+
   },
   sheets: {
     quick: () => `<h3>Quick actions</h3><div class="md-qa">
-      <button data-go="bookings"><i>${ic('plus', 24)}</i>New booking</button>
+      <button data-go="newbooking"><i>${ic('plus', 24)}</i>New booking</button>
       <button data-go="checkin"><i>${ic('checkin', 24)}</i>Walk-in</button>
       <button data-sheet="pay"><i>${ic('wallet', 24)}</i>Take payment</button>
       <button data-go="checkin"><i>${ic('scan', 24)}</i>Scan ID</button>
-      <button><i>${ic('receipt', 24)}</i>Add expense</button>
-      <button data-go="rooms"><i>${ic('block', 24)}</i>Block dates</button></div>`,
+      <button data-sheet="expense"><i>${ic('receipt', 24)}</i>Add expense</button>
+      <button data-sheet="block"><i>${ic('block', 24)}</i>Block dates</button></div>`,
     pay: () => `<h3>Take payment · NS-1042</h3>
       <div class="md-card" style="text-align:center;margin-bottom:var(--s3)"><div class="md-muted">Balance due</div><div style="font-family:var(--font-head);font-size:var(--fs-h1);font-weight:var(--fw-heading)">₹1,200</div></div>
       <button class="md-pay on" data-pay><span class="md-ib g">${ic('upi', 20)}</span><span><b>UPI link on WhatsApp</b><br><span class="md-muted">Guest pays in 1 tap; UTR saved</span></span><i class="md-radio"></i></button>
       <button class="md-pay" data-pay><span class="md-ib">${ic('cash', 20)}</span><span><b>Cash</b><br><span class="md-muted">Record now</span></span><i class="md-radio"></i></button>
       <button class="md-pay" data-pay><span class="md-ib">${ic('card', 20)}</span><span><b>Card</b><br><span class="md-muted">On your POS machine</span></span><i class="md-radio"></i></button>
       <button class="md-btn block" data-close style="margin-top:var(--s2)">Send ₹1,200 link</button>`,
+    expense: () => `<h3>Add expense</h3><div class="md-card">${field('Category', 'Supplies')}${field('Amount', '₹3,200')}${field('Date', 'Thu 15 Oct')}${field('Note')}</div><button class="md-btn block" data-close style="margin-top:var(--s3)">Save expense</button>`,
+    block: () => `<h3>Block dates</h3><div class="md-card">${field('Bed or room', 'P3 · Private room')}${field('From', 'Thu 15 Oct')}${field('To', 'Sat 18 Oct')}${field('Reason', 'AC repair')}</div><button class="md-btn block" data-close style="margin-top:var(--s3)">Block dates</button>`,
+    member: () => `<h3>Add team member</h3><div class="md-card">${field('Email')}${field('Name')}${field('Role', 'Staff')}</div><button class="md-btn block" data-close style="margin-top:var(--s3)">Send invite</button>`,
     property: () => `<h3>Switch property</h3><div class="md-card">
       ${row(`<span class="md-ib g">${ic('building', 20)}</span>`, 'Social Backpackers', 'Hostel · Bengaluru · 50 beds', ic('check', 20))}
       ${row(`<span class="md-ib">${ic('pg', 20)}</span>`, 'Namma Nest PG', 'PG · Koramangala · 32 beds', '')}
@@ -218,7 +459,33 @@ APPS.owner = {
     { screen: 'detail', cap: 'Booking', desc: 'Focus mode with the tab bar hidden. A progress timeline, the payment balance, and Check in sitting in the thumb zone.' },
     { screen: 'checkin', cap: 'Check-in', desc: '3 steps. The ID scan fills in the form and starts the Form C draft for foreign guests.' },
     { screen: 'rooms', cap: 'Rooms', desc: 'A colour-plus-text bed board by floor, with a housekeeping list one tap away.' },
-    { screen: 'more', cap: 'More', desc: 'Every other desktop page, grouped by job and searchable. Language and currency follow the visitor’s location.' }
+    { screen: 'more', cap: 'More', desc: 'Every other desktop page, grouped by job and searchable. Language and currency follow the visitor’s location.' },
+    { screen: 'calendar', cap: 'Calendar', desc: 'Whole-property timeline with bars per bed.' },
+    { screen: 'payments', cap: 'Payments', desc: 'Collected vs outstanding, filtered by method.' },
+    { screen: 'housekeeping', cap: 'Housekeeping', desc: 'Dirty, cleaning and ready beds with one-tap status.' },
+    { screen: 'formc', cap: 'Form C', desc: 'Foreign-guest filings due within 24 h.' },
+    { screen: 'groups', cap: 'Groups', desc: 'Multi-room stays with balances.' },
+    { screen: 'guests', cap: 'Guests', desc: 'Searchable guest book.' },
+    { screen: 'guestprofile', cap: 'Guest profile', desc: 'Stay history and lifetime spend.' },
+    { screen: 'events', cap: 'Events &amp; activities', desc: 'Events and bookable activities.' },
+    { screen: 'dayvisits', cap: 'Day visitors', desc: 'Walk-in day passes and lunches.' },
+    { screen: 'reports', cap: 'Reports', desc: 'Revenue, expenses and profit with source split.' },
+    { screen: 'expenses', cap: 'Expenses', desc: 'Categorised spend with a quick add sheet.' },
+    { screen: 'pgrent', cap: 'PG rent', desc: 'Tenant rent due and paid.' },
+    { screen: 'channels', cap: 'Channel manager', desc: 'OTA sync status.' },
+    { screen: 'listing', cap: 'Free listing', desc: 'Marketplace listing health.' },
+    { screen: 'whatsapp', cap: 'WhatsApp', desc: 'Guest message templates.' },
+    { screen: 'roomsetup', cap: 'Rooms &amp; beds', desc: 'Room types and rates.' },
+    { screen: 'branches', cap: 'Branches', desc: 'All properties at a glance.' },
+    { screen: 'team', cap: 'Team', desc: 'Members and roles.' },
+    { screen: 'settings', cap: 'Settings', desc: 'Property details.' },
+    { screen: 'notifications', cap: 'Notifications', desc: 'Alerts that deep-link to the right page.' },
+    { screen: 'help', cap: 'Help', desc: 'WhatsApp, call, email and Purni.' },
+    { screen: 'appearance', cap: 'Appearance', desc: 'Light or dark (app only).' },
+    { screen: 'newbooking', cap: 'New booking', desc: 'Dates, bed, guest in three steps.' },
+    { screen: 'more', sheet: 'expense', cap: 'Add expense', desc: 'Quick add from the + sheet.' },
+    { screen: 'more', sheet: 'block', cap: 'Block dates', desc: 'Take a bed out of sale.' },
+    { screen: 'team', sheet: 'member', cap: 'Add member', desc: 'Invite staff by email.' }
   ],
   map: [
     ['home', 'Home', ['Dashboard <code>dashboard</code>', 'Arrivals / departures', 'Purni hints', 'Property switcher <code>branches</code>']],
