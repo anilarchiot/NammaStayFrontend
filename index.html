@@ -203,6 +203,12 @@
   .formc-action.primary{background:var(--green);border-color:var(--green);color:#fff}
   .formc-foot{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);padding:2px 2px 0}
   .formc-foot i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(28,154,108,.13)}
+  /* Translated labels run longer: put the guest on its own line and let status, actions and tabs wrap */
+  html:not([lang="en"]) .formc-row{grid-template-columns:minmax(0,1fr) auto;row-gap:9px}
+  html:not([lang="en"]) .formc-guest{grid-column:1/-1}
+  html:not([lang="en"]) .formc-actions{flex-wrap:wrap}
+  html:not([lang="en"]) .formc-tabs{flex-wrap:wrap}
+  html:not([lang="en"]) .formc-name,html:not([lang="en"]) .formc-detail{white-space:normal}
 
   /* dark band */
   .dark{background:var(--navy);color:var(--cream)}
@@ -320,7 +326,7 @@
     .formc-bar{padding:14px}
     .formc-body{padding:12px}
     .formc-open{display:none}
-    .formc-row{grid-template-columns:1fr;gap:9px}
+    .formc-row,html:not([lang="en"]) .formc-row{grid-template-columns:1fr;gap:9px}
     .formc-state{flex-direction:row;flex-wrap:wrap}
     .formc-actions{justify-content:flex-start;flex-wrap:wrap}
   }

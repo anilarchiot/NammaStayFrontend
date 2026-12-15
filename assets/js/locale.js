@@ -275,12 +275,30 @@
     });
   }
 
-  // Keep product names in English with either engine (Google honours translate="no" too).
+  // Keep product names and people's initials in English with either engine (Google honours translate="no" too).
+  // Without this, Google reads avatar initials as words ("ER" becomes "Emergency room").
+  var INITIALS = '[class*="avatar"],[class*="initial"],[data-demo-initial],.ota-ico,.ota-tile b,.ns-property-name';
+  function protectIn(root) {
+    if (!root || root.nodeType !== 1) return;
+    var mark = function (el) { if (!el.hasAttribute('translate')) el.setAttribute('translate', 'no'); };
+    if (root.matches(INITIALS)) mark(root);
+    root.querySelectorAll(INITIALS).forEach(mark);
+    // Initials ("PN"), emails, and icon-only labels (✎, ✕) are not words; Google turns them into nonsense.
+    [root].concat(Array.from(root.querySelectorAll('span,div,b,strong,i,em,a,button,td,small'))).forEach(function (el) {
+      if (el.firstElementChild) return;
+      var t = el.textContent.trim();
+      if (/^[A-Z]{1,3}$/.test(t) || /^\S+@\S+\.\S+$/.test(t) || (t && !/[A-Za-z0-9]/.test(t) && t.length <= 3)) mark(el);
+    });
+  }
   function protectNames() {
     document.querySelectorAll('.brand,.ns-brand,[class*="brand"] b').forEach(function (el) { el.setAttribute('translate', 'no'); });
     document.querySelectorAll('b,span,strong,a').forEach(function (el) {
       if (/^(The)?NammaStay$|^NammaBookings$/.test(el.textContent.trim())) el.setAttribute('translate', 'no');
     });
+    protectIn(document.body);
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) { m.addedNodes.forEach(protectIn); });
+    }).observe(document.body, { childList: true, subtree: true });
   }
 
   /** Switch language: saves it, prepares the on-device model (needs the click that called this), then reloads. */

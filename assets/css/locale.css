@@ -67,7 +67,14 @@
 .ns-phone .ns-locale{margin-left:auto}
 .ns-phone .ns-locale-pill{height:30px;padding:0 9px}
 
-/* Google Translate (public pages only): keep its toolbar and hover tips out of the layout. */
+/* Google Translate (every page except sign-in): keep its toolbar and hover tips out of the layout. */
 .ns-gt-holder,html.ns-gt body>.skiptranslate,html.ns-gt .goog-te-banner-frame,html.ns-gt #goog-gt-tt,html.ns-gt .goog-te-balloon-frame{display:none !important}
 html.ns-gt body{top:0 !important;position:static !important}
 html.ns-gt .goog-text-highlight{background:none !important;box-shadow:none !important}
+
+/* Translated pages: long words (German compounds, Indic scripts) break inside their box instead of spilling out. */
+html:not([lang="en"]) body{overflow-wrap:break-word}
+/* Single long words in big type or narrow tiles: allow a break anywhere so they shrink to fit. */
+html:not([lang="en"]) :is(.bhx-label,.bhx-value,.pb-tile-l,.pb-tile-v){overflow-wrap:anywhere}
+/* Purni's status line wraps instead of being cut off. */
+html:not([lang="en"]) .purni-head p{white-space:normal}
