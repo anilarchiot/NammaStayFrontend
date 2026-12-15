@@ -23,7 +23,7 @@ a:hover{color:var(--green)}
 .tile:hover,.grid3 .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 .btn,.ns .btn,button,a.cta,.button,.nav-cta{border-radius:12px;font-weight:800;box-shadow:none}
 .btn,:where(button:not(.ghost):not(.danger):not(.chip):not(.menu-toggle):not(.lightbox-nav)),a.cta,.button-primary{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 8px 24px rgba(28,154,108,.28)}
-.btn:hover,:where(button:not(.ghost):not(.danger):not(.chip):not(.menu-toggle):not(.lightbox-nav)):hover:not(:disabled),a.cta:hover,.button-primary:hover{background:#178A60;border-color:#178A60;color:#fff}
+.btn:hover,:where(button:not(.ghost):not(.danger):not(.chip):not(.menu-toggle):not(.lightbox-nav):not(.md-phone button)):hover:not(:disabled),a.cta:hover,.button-primary:hover{background:#178A60;border-color:#178A60;color:#fff}
 .btn.ghost,button.ghost,.button-secondary{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn.ghost:hover,button.ghost:hover:not(:disabled){background:#fff;color:var(--ink);border-color:var(--green)}
 .btn.line{color:var(--green-d);border-color:var(--green)}
