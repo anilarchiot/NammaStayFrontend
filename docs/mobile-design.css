@@ -336,6 +336,32 @@
 .md-pill.pay-part{background:color-mix(in srgb,var(--c-part) 16%,transparent);color:var(--c-part)}
 .md-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.85}
 .md-pill.ok::before,.md-pill.warn::before,.md-pill.bad::before,.md-pill.info::before,.md-pill.muted::before{display:none}
+/* Stepper: each stage takes its status hue (Booked = pending, Part-paid, Paid/Check-in = in-house, Check-out, Cancelled, No-show). */
+.md-step.k-pending{--sc:var(--c-pending)}.md-step.k-confirmed{--sc:var(--c-confirmed)}.md-step.k-part{--sc:var(--c-part)}
+.md-step.k-in{--sc:var(--c-in)}.md-step.k-out{--sc:var(--c-out)}.md-step.k-cancel{--sc:var(--c-cancel)}.md-step.k-noshow{--sc:var(--c-noshow)}
+/* Connector = grey track (::before) + coloured fill (::after) that blends the previous stage's hue into this one and draws in left→right. */
+.md-step.k-pending+.md-step{--pc:var(--c-pending)}.md-step.k-confirmed+.md-step{--pc:var(--c-confirmed)}.md-step.k-part+.md-step{--pc:var(--c-part)}
+.md-step.k-in+.md-step{--pc:var(--c-in)}.md-step.k-out+.md-step{--pc:var(--c-out)}.md-step.k-cancel+.md-step{--pc:var(--c-cancel)}.md-step.k-noshow+.md-step{--pc:var(--c-noshow)}
+.md-steps .md-step i{z-index:1;width:26px;height:26px;transition:background-color .3s,border-color .3s,color .3s}
+.md-steps .md-step::before{top:12px;left:calc(-50% + 13px);right:calc(50% + 13px);border-radius:2px}
+.md-steps .md-step[class*="k-"]::after{content:"";position:absolute;top:12px;left:calc(-50% + 13px);right:calc(50% + 13px);height:2px;border-radius:2px;background:linear-gradient(90deg,var(--pc,var(--sc)),var(--sc));transform:scaleX(0);transform-origin:left center}
+.md-steps .md-step:first-child::after{display:none}
+.md-step.done[class*="k-"]::before,.md-step.now[class*="k-"]::before{background:var(--m-line)}
+.md-step.done[class*="k-"]::after,.md-step.now[class*="k-"]::after{transform:scaleX(1);animation:nv-fill .5s cubic-bezier(.4,0,.2,1) both}
+.md-step.done[class*="k-"] i{background:var(--sc);border-color:var(--sc);color:var(--m-surface);animation:nv-tick .4s cubic-bezier(.3,1.5,.5,1) both}
+.md-step.done[class*="k-"] i svg{width:15px;height:15px;stroke-width:3}
+.md-step.now[class*="k-"]{color:var(--sc)}
+.md-step.now[class*="k-"] i{border-color:var(--sc);background:color-mix(in srgb,var(--sc) 14%,var(--m-surface));box-shadow:0 0 0 5px color-mix(in srgb,var(--sc) 18%,transparent)}
+.md-step.now[class*="k-"] i:empty::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--sc)}
+.md-step.now[class*="k-"]+.md-step::before{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--pc) 55%,transparent) 0 6px,transparent 6px 12px);background-size:24px 2px;animation:nv-flow 1s linear infinite}
+.md-steps .md-step:nth-child(2)::after,.md-steps .md-step:nth-child(2) i{animation-delay:.05s}
+.md-steps .md-step:nth-child(3)::after{animation-delay:.25s}.md-steps .md-step:nth-child(3).done i{animation-delay:.45s}
+.md-steps .md-step:nth-child(4)::after{animation-delay:.45s}.md-steps .md-step:nth-child(4).done i{animation-delay:.65s}
+.md-steps .md-step:nth-child(5)::after{animation-delay:.65s}.md-steps .md-step:nth-child(5).done i{animation-delay:.85s}
+.md-steps .md-step:nth-child(2).done i{animation-delay:.25s}
+@keyframes nv-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes nv-tick{from{transform:scale(.4);opacity:.3}to{transform:scale(1);opacity:1}}
+@keyframes nv-flow{from{background-position:0 0}to{background-position:24px 0}}
 .md-phone .st-free{background:var(--m-soft);color:var(--m-accent-text)}
 .md-phone .st-occ{background:linear-gradient(160deg,#1FA878,#12775A);color:#F2FFF9}
 .md-phone .st-arr{background:color-mix(in srgb,var(--c-confirmed) 20%,transparent);color:var(--c-confirmed);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-confirmed) 35%,transparent)}

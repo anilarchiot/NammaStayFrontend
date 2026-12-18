@@ -26,11 +26,26 @@ for (const [from, to] of [
   [path.join(__dirname, 'shell', 'app-shell.css'), 'app-shell.css'],
   [path.join(__dirname, 'shell', 'native.js'), 'native.js']
 ]) fs.copyFileSync(from, path.join(shellOut, to));
+// The Play Store launcher icon, shown on the welcome screen.
+const launcher = path.join(__dirname, 'android', 'app', 'src', 'main', 'res', 'mipmap-xxxhdpi', 'ic_launcher.png');
+if (fs.existsSync(launcher)) fs.copyFileSync(launcher, path.join(shellOut, 'app-icon.png'));
 // Icons and layout helpers only: everything before the prototype's sample data (APPS). No sample data ships in the app.
 const design = fs.readFileSync(path.join(root, 'docs', 'mobile-design-data.js'), 'utf8');
 fs.writeFileSync(path.join(shellOut, 'ui.js'), design.slice(0, design.indexOf('const APPS')));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'app.html'));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'index.html'));
+
+// Guest marketplace (find/stays/book): guests who open the app land here. Skip the homepage screenshot gallery,
+// the internal review tool and deploy files to keep the APK small.
+const mkSkip = new Set(['screens', 'search-admin.html', 'search-admin.js', 'wrangler.jsonc', 'wrangler.live.jsonc', '_headers', 'README.md']);
+const mkOut = path.join(output, 'marketplace');
+fs.mkdirSync(mkOut, { recursive: true });
+for (const entry of fs.readdirSync(path.join(root, 'marketplace'), { withFileTypes: true })) {
+  if (mkSkip.has(entry.name)) continue;
+  const from = path.join(root, 'marketplace', entry.name);
+  if (entry.isDirectory()) copyDirectory(from, path.join(mkOut, entry.name));
+  else fs.copyFileSync(from, path.join(mkOut, entry.name));
+}
 
 function copyDirectory(source, destination) {
   fs.mkdirSync(destination, { recursive: true });
