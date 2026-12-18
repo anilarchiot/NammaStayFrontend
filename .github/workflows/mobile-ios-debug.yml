@@ -1,0 +1,67 @@
+name: Build iOS debug app
+
+# Unsigned debug build, the iOS counterpart of app-debug.apk.
+# Install the .ipa with Sideloadly (Windows/Mac) using any Apple ID; it signs it for your iPhone.
+# The simulator .app runs in the Xcode iOS Simulator on a Mac.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'marketplace/**'
+      - 'assets/**'
+      - '*.html'
+      - '.github/workflows/mobile-ios-debug.yml'
+
+concurrency:
+  group: ios-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-debug:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run mobile:sync
+      - name: Build unsigned device app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace mobile/ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd-device" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/out"
+          cp -R "$RUNNER_TEMP/dd-device/Build/Products/Debug-iphoneos/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/out/app-debug.ipa" Payload)
+      - name: Build simulator app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace mobile/ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd-sim" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          (cd "$RUNNER_TEMP/dd-sim/Build/Products/Debug-iphonesimulator" && zip -qry "$RUNNER_TEMP/out/app-debug-simulator.zip" App.app)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NammaStay-iOS-debug
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
