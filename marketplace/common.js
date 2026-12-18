@@ -1,4 +1,4 @@
-// nammaBookings — shared helpers (Supabase settings come from config.js).
+// TheNammaBookings — shared helpers (Supabase settings come from config.js).
 const CFG = window.NAMMASTAY_CONFIG || {};
 export const configured = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
 export const sb = configured

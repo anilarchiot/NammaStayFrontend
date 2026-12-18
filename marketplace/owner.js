@@ -8,7 +8,7 @@ const configured = demo || realConfigured;
 const app = document.getElementById('app');
 const CFG = window.NAMMASTAY_CONFIG || {};
 const note = (t, err) => `<div class="msg${err ? ' err' : ''}">${esc(t)}</div>`;
-const brand = (right = '') => `<div class="brand"><a class="brand-link" href="owner.html"><img class="brand-logo" src="logo.png" alt=""><span class="brand-word">Namma<b>Bookings</b></span></a>${right}</div>`;
+const brand = (right = '') => `<div class="brand"><a class="brand-link" href="owner.html"><img class="brand-logo" src="logo.png" alt=""><span class="brand-word">TheNamma<b>Bookings</b></span></a>${right}</div>`;
 const svg = (d, w = 2) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
 const ICON = {
   eye: svg('<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),

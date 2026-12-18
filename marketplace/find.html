@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>nammaBookings — find and book stays</title>
+<title>TheNammaBookings — find and book stays</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="travel.css">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0E1B3D">
+<meta name="theme-color" content="#FBF6E9">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="favicon.png">
 </head>
-<body>
-<header><a class="logo" href="./"><img src="logo.png" alt="">namma<span>Bookings</span></a><nav><a href="./">For hosts</a><a href="host.html">List your property</a></nav></header>
+<body class="mk-app">
+<header><a class="logo" href="./" aria-label="TheNammaBookings home"><img src="logo.png" alt="">TheNamma<span>Bookings</span></a><nav><a href="./">For hosts</a><a class="mk-pill" href="host.html"><span class="mk-long">List your property</span><span class="mk-short">Host</span></a><button type="button" class="mk-theme" aria-label="Switch to dark mode" aria-pressed="false"><svg class="mk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="mk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button></nav></header>
 <section class="hero"><h1>Find your next stay</h1><p>Homestays, hotels and resorts across India — book direct with hosts.</p></section>
 <main>
   <div id="msg"></div>

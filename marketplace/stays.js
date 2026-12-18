@@ -11,7 +11,17 @@ const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 const remember = (r) => localStorage.setItem(KEY, JSON.stringify([r, ...saved().filter((x) => x.ref !== r.ref)].slice(0, 10)));
 const note = (t, err) => `<div class="msg${err ? ' err' : ''}">${esc(t)}</div>`;
-const brand = (right = '<a class="small" href="#/rewards">Rewards</a><a class="small" href="owner.html">For owners</a>') => `<div class="brand"><a class="brand-link" href="#/"><img class="brand-logo" src="logo.png" alt=""><span class="brand-word">Namma<b>Bookings</b></span></a>${right}</div>`;
+const themeBtn = () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  return `<button type="button" class="mk-theme" aria-pressed="${dark}" aria-label="Switch to ${dark ? 'light' : 'dark'} mode"><svg class="mk-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="mk-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button>`;
+};
+const brand = (right = '<a class="small" href="#/rewards">Rewards</a><a class="small" href="owner.html">For owners</a>') => `<div class="brand"><a class="brand-link" href="#/"><img class="brand-logo" src="logo.png" alt=""><span class="brand-word">TheNamma<b>Bookings</b></span></a><span class="brand-actions">${right}${themeBtn()}</span></div>`;
+const POPULAR = [
+  { c: 'Chennai', s: 'Marina and Mylapore', img: 'img/homestay.jpg' },
+  { c: 'Pondicherry', s: 'Beach and French quarter', img: 'img/resort.jpg' },
+  { c: 'Bengaluru', s: 'Cafés and co-living', img: 'img/estate.jpg' },
+  { c: 'Kochi', s: 'Backwaters and Fort Kochi', img: 'img/villa.jpg' }
+];
 // Place suggestions: cities, areas and property names from published listings, plus common cities.
 const FALLBACK_PLACES = ['Chennai', 'Bengaluru', 'Pondicherry', 'Kochi', 'Hyderabad', 'Coimbatore', 'Madurai', 'Mysuru', 'Goa', 'Munnar', 'Ooty'].map((t) => ({ t, k: 'City' }));
 let placesPromise = null;
@@ -93,6 +103,13 @@ let map = null;
 function route() {
   if (map) { map.remove(); map = null; }
   window.scrollTo(0, 0);
+  const view = (parse().path.split('/')[1] || 'home').replace(/^l$/, 'listing');
+  document.body.dataset.view = view;
+  document.querySelectorAll('.st-tabs a[data-tab]').forEach((a) => {
+    const on = a.dataset.tab === view || (a.dataset.tab === 'home' && view === 'results');
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   if (!configured) { app.innerHTML = brand() + note('Not connected yet — set the Supabase keys in config.js.', true); return; }
   const { path, q } = parse();
   if (path.startsWith('/l/')) return listing(path.slice(3), q);
@@ -109,8 +126,9 @@ async function home(q) {
   const inD = q.get('in') || addDays(todayS(), 1), outD = q.get('out') || addDays(todayS(), 3), beds = q.get('beds') || 1;
   const mine = saved();
   app.innerHTML = `${brand()}
+    <section class="st-hero"><span class="st-hello">Hostels · PGs · Stays</span>
     <h1 class="big">Backpacker hostels and PGs, booked direct.</h1>
-    <p class="home-intro">Across South India. No booking fee. Pay at the property.</p>
+    <p class="home-intro">Across South India. No booking fee. Pay at the property.</p></section>
     <form class="card search-card" id="f">
       <div class="seg" id="kind"><button type="button" data-k="hostel" class="${kind === 'hostel' ? 'on' : ''}">Hostel · per night</button><button type="button" data-k="pg" class="${kind === 'pg' ? 'on' : ''}">PG / hostel · monthly</button><button type="button" data-k="hotel" class="${kind === 'hotel' ? 'on' : ''}">Hotels</button><button type="button" data-k="homestay" class="${kind === 'homestay' ? 'on' : ''}">Homestays</button></div>
       <label class="search-label" for="city">Where</label>
@@ -137,7 +155,7 @@ async function home(q) {
       <div class="benefit"><span class="benefit-icon fee-icon" aria-hidden="true">${ICON.rupee}</span><div><b>No booking fee</b><div class="mute">You pay the property's own price. Nothing added.</div></div></div>
       <div class="benefit"><span class="benefit-icon home-icon" aria-hidden="true">${ICON.home}</span><div><b>Pay at the property</b><div class="mute">No advance, unless the property asks for one.</div></div></div>
     </div>
-    <div class="kick">Popular</div><div class="chips">${['Chennai', 'Pondicherry', 'Bengaluru', 'Kochi'].map((c) => `<button class="chip" data-c="${c}">${c}</button>`).join('')}</div>
+    <div class="kick">Popular</div><div class="chips st-cities">${POPULAR.map((p) => `<button type="button" class="chip st-city" data-c="${p.c}" style="--img:url('${p.img}')"><b>${p.c}</b><small>${p.s}</small></button>`).join('')}</div>
     ${mine.length ? `<div class="kick" style="margin-top:12px">Your requests</div>${mine.map((r) => `<a class="card" style="display:block" href="#/track?ref=${esc(r.ref)}&phone=${encodeURIComponent(r.phone)}"><b>${esc(r.title)}</b><div class="mute">${esc(r.ref)}</div></a>`).join('')}` : ''}
     <p class="mute" style="text-align:center;margin-top:18px"><a href="#/track">Find a request</a> · <a href="#/rewards">Guest rewards</a> · <a href="owner.html">List your hostel or PG free</a></p>`;
   const f = app.querySelector('#f');

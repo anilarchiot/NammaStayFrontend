@@ -1,4 +1,4 @@
-# nammaBookings (marketplace)
+# TheNammaBookings (marketplace)
 
 A separate public web app (booking-site style) where hosts register, list properties and receive bookings.
 It reuses the project's Supabase settings from `../assets/js/config.js` and can be hosted as its own static site
@@ -31,13 +31,13 @@ The folder is self-contained (own `config.js`, `_headers`, installable PWA manif
 3. Deploy the functions: `supabase functions deploy marketplace-api` (JWT check is disabled in `supabase/config.toml`;
    the function authenticates with `NAMMASTAY_API_KEY` itself) and redeploy `connect`.
 
-## OTA sync between the NammaStay app and nammaBookings
+## OTA sync between the NammaStay app and TheNammaBookings
 
-The NammaStay app talks to nammaBookings through NammaStay Connect as the `nammastay` channel, using NammaStay's own API key
-(never an OTA partner key). In the app: Connect → *nammaBookings* → enter the listing code from the host dashboard → map rooms → Go live.
+The NammaStay app talks to TheNammaBookings through NammaStay Connect as the `nammastay` channel, using NammaStay's own API key
+(never an OTA partner key). In the app: Connect → *TheNammaBookings* → enter the listing code from the host dashboard → map rooms → Go live.
 
-- App → nammaBookings: room units and rates are pushed (`/availability`).
-- nammaBookings → App: marketplace bookings are pulled into Connect reservations (`/reservations`).
+- App → TheNammaBookings: room units and rates are pushed (`/availability`).
+- TheNammaBookings → App: marketplace bookings are pulled into Connect reservations (`/reservations`).
 
 ## Protected live build (hidden API + obfuscated code)
 

@@ -1,6 +1,6 @@
 {
-  "name": "nammaBookings",
-  "short_name": "nammaBookings",
+  "name": "TheNammaBookings",
+  "short_name": "TheNammaBookings",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#FBF3DE",

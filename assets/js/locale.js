@@ -317,7 +317,7 @@
   function protectNames() {
     document.querySelectorAll('.brand,.ns-brand,[class*="brand"] b').forEach(function (el) { el.setAttribute('translate', 'no'); });
     document.querySelectorAll('b,span,strong,a').forEach(function (el) {
-      if (/^(The)?NammaStay$|^NammaBookings$/.test(el.textContent.trim())) el.setAttribute('translate', 'no');
+      if (/^(The)?NammaStay$|^(The)?NammaBookings$/.test(el.textContent.trim())) el.setAttribute('translate', 'no');
     });
     protectIn(document.body);
     new MutationObserver(function (muts) {
