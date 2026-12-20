@@ -548,7 +548,7 @@
 
   var css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = base + 'css/locale.css';
+  css.href = base + 'css/locale.css?v=2';
   document.head.appendChild(css);
 
   function boot() {

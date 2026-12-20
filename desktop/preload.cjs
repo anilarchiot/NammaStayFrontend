@@ -8,7 +8,7 @@ function addDesktopTitlebar() {
   titlebar.setAttribute('aria-label', 'TheNammaStay application window controls');
   titlebar.innerHTML = `
     <div class="ns-desktop-brand" aria-label="TheNammaStay">
-      <img src="assets/img/logo.png" alt="">
+      <img src="assets/img/logo.png?v=2" alt="">
       <span>TheNamma<span>Stay</span></span>
     </div>
     <div class="ns-desktop-drag"></div>
@@ -36,7 +36,7 @@ function addDesktopTitlebar() {
       font:600 12px Manrope,system-ui,-apple-system,"Segoe UI",sans-serif
     }
     #ns-desktop-titlebar .ns-desktop-brand{align-items:center;display:flex;flex:none;gap:7px}
-    #ns-desktop-titlebar .ns-desktop-brand img{height:23px;object-fit:contain;width:23px}
+    #ns-desktop-titlebar .ns-desktop-brand img{height:23px;object-fit:contain;width:23px;border-radius:22%}
     #ns-desktop-titlebar .ns-desktop-brand>span{font-size:13px;font-weight:800;letter-spacing:-.2px}
     #ns-desktop-titlebar .ns-desktop-brand>span>span{color:#1C9A6C}
     #ns-desktop-titlebar .ns-desktop-drag{align-self:stretch;flex:1}

@@ -75,10 +75,10 @@ export async function drawMilestoneCard(o) {
       g.fillStyle = T.text; g.fillText(t, x + w / 2, y + 41); x += w + gap; });
   }
   // footer
-  const logo = await loadImg('assets/img/logo.png');
+  const logo = await loadImg('assets/img/logo.png?v=2');
   const fy = H - L.foot; g.textAlign = 'left'; g.font = '800 34px Sora, Manrope, sans-serif';
   const label = 'Managed with TheNammaStay'; const lw = g.measureText(label).width; const lx = cx - (lw + 76) / 2;
-  if (logo) { g.save(); g.beginPath(); g.arc(lx + 28, fy - 12, 28, 0, Math.PI * 2); g.clip(); g.drawImage(logo, lx, fy - 40, 56, 56); g.restore(); }
+  if (logo) { g.save(); g.beginPath(); g.roundRect(lx, fy - 40, 56, 56, 12); g.clip(); g.drawImage(logo, lx, fy - 40, 56, 56); g.restore(); }
   g.fillStyle = T.text; g.fillText(label, lx + 76, fy); g.textAlign = 'center'; g.fillStyle = T.sub; g.font = '600 26px Manrope, sans-serif'; g.fillText('thenammastay.com', cx, fy + 44);
   return c;
 }

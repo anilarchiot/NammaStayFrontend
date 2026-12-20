@@ -1,6 +1,6 @@
 // NammaStay service worker: after the first visit the app shell opens from the device, so pages
 // still load quickly on a very slow or flaky connection. Data calls (/api, Supabase) are never cached.
-const CACHE = 'ns-static-v1';
+const CACHE = 'ns-static-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {

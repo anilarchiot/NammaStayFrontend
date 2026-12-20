@@ -44,7 +44,7 @@ html:not(.ns-chrome-ready) .ns-sidebar .ns-sidebar-foot{visibility:hidden}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 .ns-brand{display:flex;align-items:center;gap:10px;padding:8px 8px 24px 8px}
-.ns-brand img,.ns-mobile-brand img{background:var(--cream);border-radius:8px;padding:3px;object-fit:contain}
+.ns-brand img,.ns-mobile-brand img{background:transparent;border-radius:22%;padding:0;object-fit:contain}
 .ns-brand > span,.ns-mobile-brand > span{font-family:'Sora',sans-serif;font-size:17px;font-weight:800;color:var(--cream)}
 .ns-brand > span span,.ns-mobile-brand > span span{color:var(--green)}
 .ns-nav{display:flex;flex:1;min-height:0;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6B7896 transparent}
@@ -156,7 +156,7 @@ tr[data-href]:hover{background:#FBF9F1}
 .ns-login-main{flex:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 24px}
 
 .ns-login-brand{display:none;align-items:center;gap:10px}
-.ns-login-brand img{background:#FFFDF6;border:1px solid var(--line);border-radius:10px;padding:3px}
+.ns-login-brand img{background:transparent;border:0;border-radius:22%;padding:0}
 .ns-login-brand > span{font-family:'Sora',sans-serif;font-size:20px;font-weight:800;color:var(--ink)}
 .ns-login-brand > span span{color:var(--green)}
 .ns-signup-consent{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:8px;font-size:13px;line-height:1.55;color:#6B7280}
@@ -198,7 +198,7 @@ tr[data-href]:hover{background:#FBF9F1}
   }
   .ns-menu-btn{width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer}
   .ns-mobile-brand{display:flex;align-items:center;gap:8px}
-  .ns-mobile-brand img{border-radius:6px;padding:2px}
+  .ns-mobile-brand img{border-radius:22%;padding:0}
 
   /* page header row */
   .ns-main > [style*="height:76px"]{height:auto !important;min-height:64px;flex-wrap:wrap;gap:12px;padding:14px var(--sp-page-x) !important}

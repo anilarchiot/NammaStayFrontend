@@ -102,7 +102,7 @@ html[data-theme="dark"] .ns-page-login .ns-login-brand span{color:#EEF1F8}
 html[data-theme="dark"] .ns-page-login .ns-login-main a[style*="#1C9A6C"]{background:#2FBF88!important;color:#05261A!important}
 html[data-theme="dark"] .ns-page-login .ns-login-main div[style*="E7DFC7"]{background:rgba(255,255,255,.09)!important}
 html[data-theme="dark"] .ns-page-login .ns-login-main div[style*="C9C2A9"]{color:#7F89A6!important}
-html[data-theme="dark"] .ns-page-login .ns-login-brand img{background:#FBF3DE;border-radius:10px;padding:4px;box-sizing:border-box}
+html[data-theme="dark"] .ns-page-login .ns-login-brand img{background:transparent;border-radius:22%;padding:0;box-sizing:border-box}
 html[data-theme="dark"] .ns-page-login .login-admin-link{background:rgba(47,191,136,.16)!important;border-color:rgba(255,255,255,.09)!important;color:#5FD8A8!important}
 html[data-theme="dark"] .ns-page-login .ns-locale,html[data-theme="dark"] .ns-page-login [class*="ns-locale"]{background:#131D44!important;color:#EEF1F8!important}
 html[data-theme="dark"] .ns-page-login .ns-login-main [style*="E2DAC4"]:not(input){border-color:rgba(255,255,255,.09)!important}
