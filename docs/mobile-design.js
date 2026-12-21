@@ -12,10 +12,16 @@
   const params = new URLSearchParams(location.search);
   const forceMobile = params.get('mobile') === '1';
   const requestedScreen = params.get('screen');
+  const requestedSheet = params.get('sheet');
+  const requestedTheme = params.get('theme');
   const requestedApp = params.get('app');
   const compareMode = params.get('compare') === '1';
   if (forceMobile) document.body.classList.add('mobile-render');
   if (compareMode) document.body.classList.add('compare-render');
+  if (requestedTheme === 'dark' || requestedTheme === 'light') {
+    document.documentElement.classList.toggle('dark-mode', requestedTheme === 'dark');
+    document.documentElement.dataset.theme = requestedTheme === 'dark' ? 'dark' : '';
+  }
 
   const statusBar = (onPhoto) => `<div class="md-status${onPhoto ? ' on-photo' : ''}" aria-hidden="true"><span>9:41</span><span class="md-island"></span><span class="md-status-r">${ic('wifi', 16)}<svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".45"/></svg></span></div>`;
 
@@ -157,7 +163,8 @@
     document.querySelectorAll('[data-app-pick]').forEach((b) => b.setAttribute('aria-selected', b.dataset.appPick === appId));
     noteEl.textContent = app.note;
     flowEl.innerHTML = '';
-    const requestedIndex = app.flow.findIndex((f) => f.screen === requestedScreen);
+    const requestedIndex = app.flow.findIndex((f) =>
+      f.screen === requestedScreen && (!requestedSheet || f.sheet === requestedSheet));
     const selectedIndex = requestedIndex >= 0 ? requestedIndex : 0;
     const sortedFlow = app.flow.map((f, n) => ({ f, n }))
       .sort((a, b) => a.f.cap.replace(/&amp;/g, '&').localeCompare(b.f.cap.replace(/&amp;/g, '&'), undefined, { sensitivity: 'base' }));

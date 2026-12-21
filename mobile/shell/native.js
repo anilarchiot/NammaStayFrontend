@@ -71,6 +71,8 @@ const confirmAsk = (msg) => window.confirm(msg);
 /* ---------- theme ---------- */
 const theme = () => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
 function applyTheme() { root.dataset.theme = theme(); }
+const themeColor = document.querySelector('meta[name="theme-color"]');
+if (themeColor) themeColor.setAttribute('content', theme() === 'dark' ? '#000000' : '#FBF6E9');
 const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon', 20);
 function syncThemeControls(t) {
   app.querySelectorAll('[data-theme-toggle]').forEach((b) => {
@@ -83,6 +85,7 @@ function setTheme(t) {
   t = t === 'dark' ? 'dark' : 'light';
   try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* ignore */ }
   applyTheme(); syncThemeControls(t);
+  if (themeColor) themeColor.setAttribute('content', t === 'dark' ? '#000000' : '#FBF6E9');
 }
 applyTheme();
 
@@ -216,6 +219,7 @@ function paint(id, m, scroll, quiet, skipSame) {
   if (body && top) body.addEventListener('scroll', () => top.classList.toggle('is-solid', body.scrollTop > 34), { passive: true });
   if (body && scroll) body.scrollTop = scroll;
   if (m.wire) m.wire(app);
+  if (id === 'more') wireMore(app);
 }
 let touched = false;
 app.addEventListener('input', () => { touched = true; }, true);
@@ -639,6 +643,28 @@ function hkSheet(id) {
 }
 
 /* ================= MORE & small screens ================= */
+function wireMore(root) {
+  const search = root.querySelector('[data-more-search]');
+  if (!search) return;
+  const filter = () => {
+    const query = search.value.trim().toLowerCase();
+    root.querySelectorAll('[data-more-filter]').forEach((item) => {
+      item.hidden = !!query && !item.textContent.toLowerCase().includes(query);
+    });
+    root.querySelectorAll('.md-sec').forEach((section) => {
+      const candidates = section.querySelectorAll('[data-more-filter]');
+      if (!candidates.length) return;
+      section.hidden = ![...candidates].some((item) => !item.hidden);
+    });
+    const utility = root.querySelector('.md-group[data-more-utility]');
+    if (utility) {
+      utility.hidden = ![...utility.querySelectorAll('[data-more-filter]')].some((item) => !item.hidden);
+    }
+  };
+  search.addEventListener('input', filter);
+  filter();
+}
+
 S.more = async () => {
   const it = (icon, t, go, hot) => `<button class="${hot ? 'hot' : ''}" data-go="${go}"><i>${ic(icon)}</i>${t}</button>`;
   const front = [it('calendar', 'Calendar', 'calendar', 1), it('wallet', 'Payments', X.pg ? 'pgpay' : 'payments', 1), !X.pg && it('sparkle', 'House-keeping', 'housekeeping'), !X.pg && it('doc', 'Form C', 'formc'), X.resort && it('people', 'Groups', 'groups'), it('user', 'Guests', 'guests'), X.resort && it('star', 'Events', 'events'), X.resort && it('checkin', 'Day visitors', 'dayvisits'), !X.pg && it('scan', 'Self check-in', 'selfcheckins'), X.pg && it('people', 'Tenants', 'tenants')].filter(Boolean);
@@ -649,17 +675,18 @@ S.more = async () => {
   return {
     title: 'More',
     body: `${LT('More')}
-      <div class="md-sec"><button class="md-card md-row" data-go="settings" style="padding:var(--s3) var(--s4)">${avt(X.name || me.display_name || 'Me', '', 'u:' + UID)}<span class="md-row-m"><span class="md-row-t">${esc(X.name || me.display_name || 'Account')}</span><span class="md-row-s">${esc(titleCase(X.role))} · ${X.props.length} propert${X.props.length === 1 ? 'y' : 'ies'}</span></span>${chev()}</button></div>
-      <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${front.join('')}</div></div></div>
-      <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${money.join('')}</div></div></div>
-      <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${channels.join('')}</div></div></div>
-      <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${setup.join('')}</div></div></div>
-      <div class="md-group md-card">
-        ${row(ib('globe'), 'Language & currency', localePill() + ' (follows your location)', chev()).replace('<button class="md-row"', '<button class="md-row" data-sheet="language"')}
-        ${row(ib('bell'), 'Notifications', 'Alerts for this property', chev(), 'notifications')}
-        ${row(ib('sparkle'), 'Appearance', theme() === 'dark' ? 'Dark' : 'Light', chev()).replace('<button class="md-row"', '<button class="md-row" data-sheet="appearance"')}
-        ${row(ib('help'), 'Help & support', 'Call, email or WhatsApp us', chev(), 'help')}
-        ${row(ib('logout'), 'Sign out', '', '').replace('<button class="md-row"', '<button class="md-row" data-do="signout"')}</div>`
+      <div class="md-search">${ic('search', 20)}<input class="nv-search" type="search" placeholder="Find any page or setting" aria-label="Find any page or setting" data-more-search></div>
+      <div class="md-sec"><button class="md-card md-row" data-go="settings" data-more-filter style="padding:var(--s3) var(--s4)">${avt(X.name || me.display_name || 'Me', '', 'u:' + UID)}<span class="md-row-m"><span class="md-row-t">${esc(X.name || me.display_name || 'Account')}</span><span class="md-row-s">${esc(titleCase(X.role))} · ${X.props.length} propert${X.props.length === 1 ? 'y' : 'ies'}</span></span>${chev()}</button></div>
+      <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${front.join('').replaceAll('<button ', '<button data-more-filter ')}</div></div></div>
+      <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${money.join('').replaceAll('<button ', '<button data-more-filter ')}</div></div></div>
+      <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${channels.join('').replaceAll('<button ', '<button data-more-filter ')}</div></div></div>
+      <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${setup.join('').replaceAll('<button ', '<button data-more-filter ')}</div></div></div>
+      <div class="md-group md-card" data-more-utility>
+        ${row(ib('globe'), 'Language & currency', localePill() + ' (follows your location)', chev()).replace('<button class="md-row"', '<button class="md-row" data-more-filter data-sheet="language"')}
+        ${row(ib('bell'), 'Notifications', 'Alerts for this property', chev(), 'notifications').replace('<button class="md-row"', '<button class="md-row" data-more-filter')}
+        ${row(ib('sparkle'), 'Appearance', theme() === 'dark' ? 'Dark' : 'Light', chev()).replace('<button class="md-row"', '<button class="md-row" data-more-filter data-sheet="appearance"')}
+        ${row(ib('help'), 'Help & support', 'Call, email or WhatsApp us', chev(), 'help').replace('<button class="md-row"', '<button class="md-row" data-more-filter')}
+        ${row(ib('logout'), 'Sign out', '', '').replace('<button class="md-row"', '<button class="md-row" data-more-filter data-do="signout"')}</div>`
   };
 };
 S.help = async () => ({
