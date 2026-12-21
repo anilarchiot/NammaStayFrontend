@@ -9,6 +9,7 @@ const X = { pid: null, role: 'owner', name: '', prop: null, pg: false, resort: f
 const TABS = [['home', 'Home', 'home'], ['bookings', 'Bookings', 'list'], 'fab', ['rooms', 'Rooms', 'bed'], ['more', 'More', 'grid']];
 const TAB_IDS = ['home', 'bookings', 'rooms', 'more'];
 let stack = [];
+let forwardStack = [];
 let token = 0;
 
 /* ---------- small helpers ---------- */
@@ -218,6 +219,39 @@ function paint(id, m, scroll, quiet, skipSame) {
 }
 let touched = false;
 app.addEventListener('input', () => { touched = true; }, true);
+let swipe = null;
+let suppressSwipeClick = false;
+const swipeAllowed = (target) => !target.closest('input,textarea,select,[contenteditable="true"],.md-sheet-wrap.open,.md-cal-scroll,.md-hscroll,.md-chips,.md-seg,[data-cal-booking],[data-cal-cell],[data-cal-resize]');
+app.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1 || !swipeAllowed(e.target)) { swipe = null; return; }
+  const t = e.touches[0];
+  swipe = { x: t.clientX, y: t.clientY, time: Date.now(), horizontal: false };
+}, { passive: true });
+app.addEventListener('touchmove', (e) => {
+  if (!swipe || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  const dx = t.clientX - swipe.x;
+  const dy = t.clientY - swipe.y;
+  if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    swipe.horizontal = true;
+    e.preventDefault();
+  }
+}, { passive: false });
+app.addEventListener('touchend', (e) => {
+  const active = swipe;
+  swipe = null;
+  if (!active || !e.changedTouches.length) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - active.x;
+  const dy = t.clientY - active.y;
+  const elapsed = Date.now() - active.time;
+  if (!active.horizontal || Math.abs(dx) < 72 || Math.abs(dx) < Math.abs(dy) * 1.35 || Math.abs(dy) > 90 || elapsed > 700) return;
+  suppressSwipeClick = true;
+  setTimeout(() => { suppressSwipeClick = false; }, 400);
+  if (dx > 0) goBack();
+  else forwardRoute();
+});
+app.addEventListener('touchcancel', () => { swipe = null; });
 async function render(id, arg, keepScroll) {
   if (id !== 'calendar' && CAL.cleanup) {
     CAL.cleanup(); CAL.cleanup = null; CAL.selection = null; CAL.extend = null;
@@ -251,11 +285,31 @@ async function render(id, arg, keepScroll) {
 }
 function go(id, arg) {
   if (!S[id]) return;
+  forwardStack = [];
   if (TAB_IDS.includes(id)) stack = [{ id, arg }];
   else { stack.push({ id, arg }); history.pushState({ nv: 1 }, ''); }
   render(id, arg);
 }
-function back() { if (stack.length > 1) { stack.pop(); const t = stack[stack.length - 1]; render(t.id, t.arg); } }
+function back() {
+  if (stack.length > 1) {
+    forwardStack.push(stack.pop());
+    const t = stack[stack.length - 1];
+    render(t.id, t.arg);
+  }
+}
+function goBack() {
+  if (stack.length > 1) {
+    if (history.state && history.state.nv) history.back();
+    else back();
+  }
+}
+function forwardRoute() {
+  const t = forwardStack.pop();
+  if (!t) return;
+  stack.push(t);
+  history.pushState({ nv: 1 }, '');
+  render(t.id, t.arg);
+}
 const reload = () => { const t = stack[stack.length - 1]; return render(t.id, t.arg, true); };
 window.addEventListener('popstate', () => { if (!closeSheet()) back(); });
 
@@ -1730,6 +1784,7 @@ function setSeg(key) {
 }
 document.addEventListener('click', (e) => {
   const t = e.target; let el;
+  if (suppressSwipeClick) { e.preventDefault(); e.stopPropagation(); return; }
   if ((el = t.closest('[data-lang]'))) {
     e.preventDefault(); e.stopPropagation();
     const code = el.dataset.lang;
@@ -1744,7 +1799,7 @@ document.addEventListener('click', (e) => {
   if ((el = t.closest('[data-close]'))) { closeSheet(); return; }
   if ((el = t.closest('[data-seg]'))) { setSeg(el.dataset.seg); return; }
   if ((el = t.closest('[data-seg-jump]'))) { setSeg(el.dataset.segJump); return; }
-  if (t.closest('[data-back]')) { if (history.state && history.state.nv) history.back(); else back(); return; }
+  if (t.closest('[data-back]')) { goBack(); return; }
   if ((el = t.closest('[data-sheet]'))) { if (SHEETS[el.dataset.sheet]) openSheet(SHEETS[el.dataset.sheet]()); return; }
   if ((el = t.closest('[data-do]'))) { if (app.classList.contains('nv-stale') && el.dataset.do !== 'retry') { e.preventDefault(); toast('Updating, one moment…'); return; } const fn = ACT[el.dataset.do]; if (fn) { e.preventDefault(); const r = fn(el.dataset.arg, el); if (r && r.catch) r.catch(fail); } return; }
   if ((el = t.closest('[data-go]'))) { if (!el.closest('.md-sheet-c') || true) closeSheet(); go(el.dataset.go, el.dataset.arg); }
