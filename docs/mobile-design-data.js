@@ -20,6 +20,8 @@ const I = {
   checkout:'<path d="M10 3H5v18h5M15.5 17l5-5-5-5M20.5 12H9"/>',
   wallet:'<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18M16 15h2"/>',
   sparkle:'<path d="m12 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M19 16v4M17 18h4"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
   doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -79,6 +81,79 @@ const field = (k, v) => `<div class="md-field"><span>${k}</span>${v ? `<b>${v}</
 const kv = (k, v, cls = '') => `<div class="md-kv ${cls}"><span>${k}</span><b>${v}</b></div>`;
 
 const APPS = {};
+const localePill = () => {
+  const code = window.NS_LOCALE?.current?.() || localStorage.getItem('ns.lang') || 'en';
+  const lang = window.NS_LOCALE?.languages?.find((l) => l.code === code);
+  return `${lang?.short || lang?.native || code.toUpperCase()} · ₹`;
+};
+
+/* ===================== Marketing and login ===================== */
+APPS.marketing = {
+  label: 'Marketing',
+  note: 'The public TheNammaStay website shown as a mobile screen. The marketing page leads to sign-in and the free-trial flow.',
+  tabs: [],
+  screens: {
+    marketing: {
+      title: 'TheNammaStay', full: true,
+      body: () => `<div class="nv-marketing">
+        <div class="nv-marketing-nav"><b>TheNamma<span>Stay</span></b><button class="md-icbtn" aria-label="Open menu">${ic('grid', 20)}</button></div>
+        <div class="nv-marketing-hero">
+          <span class="nv-marketing-kicker"><i></i> Made in India for hotels, resorts, PGs & homestays</span>
+          <h1>Run your property <em>from your phone.</em></h1>
+          <p>Bookings, bed calendar, online guest check-in and UPI payments in one simple app.</p>
+          <div class="nv-marketing-actions"><button class="md-btn" data-go="login">Start free trial</button><button class="md-btn ghost" data-go="login">Sign in</button></div>
+          <small>No card needed · One flat price per property · Pay by UPI</small>
+        </div>
+        <div class="nv-marketing-preview"><div class="nv-marketing-preview-h"><i></i><i></i><i></i><span>TheNammaStay dashboard</span></div>
+          <div class="nv-marketing-preview-b"><div><b>41 / 50</b><span>Beds occupied</span></div><div><b>₹38.4k</b><span>Collected today</span></div><div><b>6</b><span>Arrivals</span></div></div>
+          <div class="nv-marketing-chart"><i style="height:45%"></i><i style="height:58%"></i><i style="height:52%"></i><i style="height:72%"></i><i style="height:64%"></i><i style="height:86%"></i><i style="height:78%"></i></div>
+        </div>
+        <div class="nv-marketing-proof"><div><b>7 days</b><span>Free trial</span></div><div><b>3+</b><span>Properties supported</span></div><div><b>₹</b><span>UPI-ready payments</span></div></div>
+        <div class="nv-marketing-section"><span>Everything in one app</span><h2>Less admin. More happy guests.</h2>
+          <div class="nv-marketing-features"><div>${ic('calendar', 22)}<b>Bookings & calendar</b><p>Every bed and stay in one clear view.</p></div><div>${ic('scan', 22)}<b>Online check-in</b><p>Scan ID, fill details and start Form C.</p></div><div>${ic('wallet', 22)}<b>UPI payments</b><p>Record payments and send reminders.</p></div></div>
+        </div>
+      </div>`
+    },
+    login: {
+      title: 'Sign in', full: true,
+      body: () => `<div class="nv-login">
+        <div class="nv-login-brand"><b>TheNamma<span>Stay</span></b><button class="nv-login-locale" data-sheet="language" aria-label="Language and currency">${ic('globe', 18)}<span>${localePill()}</span></button></div>
+        <div class="nv-login-copy"><h1>Welcome back</h1><p>Sign in to your TheNammaStay account.</p></div>
+        <div class="nv-login-form">
+          <label><span>Email or phone</span><input type="text" placeholder="you@nammastay.com"></label>
+          <label><span>Password</span><input type="password" placeholder="••••••••"></label>
+          <label class="nv-login-check"><input type="checkbox" checked><span>Keep me signed in on this device</span></label>
+          <button class="md-btn block">Sign in</button>
+          <button class="md-btn ghost block">Forgot password?</button>
+        </div>
+        <div class="nv-login-note">Staff & owner access only</div>
+        <div class="nv-login-new">New property? <button class="md-link">Get set up</button></div>
+        <button class="md-btn ghost block">${ic('shield', 18)}TheNammaStay admin login</button>
+      </div>`
+    }
+  },
+  sheets: {
+    language: () => {
+      const langs = window.NS_LOCALE?.languages || [
+        ['en', 'English'], ['hi', 'हिन्दी'], ['kn', 'ಕನ್ನಡ'], ['ta', 'தமிழ்'], ['te', 'తెలుగు'], ['ml', 'മലയാളം'], ['mr', 'मराठी'],
+        ['bn', 'বাংলা'], ['gu', 'ગુજરાતી'], ['si', 'සිංහල'], ['ar', 'العربية'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']
+      ].map(([code, native]) => ({ code, native, name: native }));
+      const current = window.NS_LOCALE?.current?.() || localStorage.getItem('ns.lang') || 'en';
+      return `<h3>Language &amp; currency</h3><div class="nv-language-list">${langs.map((l) =>
+        `<button class="md-pay${l.code === current ? ' on' : ''}" data-lang="${l.code}" data-pay>
+          <span class="md-ib${l.code === current ? ' g' : ''}">${ic('globe', 20)}</span>
+          <span><b>${l.native === l.name ? l.native : l.native + ' — ' + l.name}</b><br><span class="md-muted">${l.code === 'en' ? 'Recommended for India' : 'Interface language'}</span></span><i class="md-radio"></i></button>`).join('')}</div>
+        <button class="md-btn block" data-close>Done</button>`;
+    }
+  },
+  flow: [
+    { screen: 'marketing', cap: 'Marketing page', desc: 'Public mobile marketing page with product benefits and trial/sign-in actions.' },
+    { screen: 'login', cap: 'Login', desc: 'Owner and staff sign-in with email/phone, password and account setup links.' }
+  ],
+  map: [
+    ['home', 'Public', ['Marketing page', 'Sign in', 'Free trial', 'Admin login']]
+  ]
+};
 
 /* ===================== Owner & staff app ===================== */
 APPS.owner = {
@@ -182,7 +257,7 @@ APPS.owner = {
         <div class="md-search">${ic('search', 20)}<span>Find any page or setting</span></div>
         <div class="md-sec"><button class="md-card md-row" data-go="settings" style="padding:var(--s3) var(--s4)">${av('AK', 160)}<span class="md-row-m"><span class="md-row-t">Anil Kumar</span><span class="md-row-s">Owner · 2 properties · Pro plan</span></span>${ic('chev', 18)}</button></div>
         <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${it('calendar', 'Calendar', 1, 'calendar')}${it('wallet', 'Payments', 1, 'payments')}${it('sparkle', 'House-keeping', 0, 'housekeeping')}${it('doc', 'Form C', 0, 'formc')}${it('people', 'Groups', 0, 'groups')}${it('user', 'Guests', 0, 'guests')}${it('star', 'Events', 0, 'events')}${it('checkin', 'Day visitors', 0, 'dayvisits')}</div></div></div>
-        <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${it('chart', 'Reports', 1, 'reports')}${it('trend', 'Revenue', 0, 'reports')}${it('receipt', 'Expenses', 0, 'expenses')}${it('pg', 'PG rent', 0, 'pgrent')}</div></div></div>
+        <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${it('chart', 'Reports', 1, 'reports')}${it('pulse', 'Business health', 0, 'health')}${it('trend', 'Revenue', 0, 'reports')}${it('receipt', 'Expenses', 0, 'expenses')}${it('pg', 'PG rent', 0, 'pgrent')}</div></div></div>
         <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${it('link', 'Channel manager', 0, 'channels')}${it('globe', 'OTAs', 0, 'channels')}${it('map', 'Free listing', 0, 'listing')}${it('chat', 'WhatsApp', 0, 'whatsapp')}</div></div></div>
         <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${it('bed', 'Rooms &amp; beds', 0, 'roomsetup')}${it('building', 'Branches', 0, 'branches')}${it('users', 'Team', 0, 'team')}${it('sliders', 'Settings', 0, 'settings')}</div></div></div>
         <div class="md-group md-card">
@@ -309,6 +384,58 @@ APPS.owner = {
         <div class="md-sec"><div class="md-card">${kv('Room revenue', '₹3.41L')}${kv('Extras &amp; food', '₹41,000')}${kv('Expenses', '₹1.12L')}${kv('Profit', '₹2.70L', 'total')}</div></div>
         <div class="md-sec">${secH('Revenue by source')}<div class="md-card">
           ${kv('Direct', '₹1.62L')}<div class="md-progress"><i style="width:42%"></i></div>${kv('Booking.com', '₹1.05L')}<div class="md-progress"><i style="width:28%"></i></div>${kv('Hostelworld', '₹0.88L')}<div class="md-progress"><i style="width:23%"></i></div></div></div>`
+    },
+    investment: {
+      title: 'My business', push: true, back: 'more', tab: 'more',
+      right: `<button class="md-icbtn" aria-label="Add investment">${ic('plus')}</button>`,
+      body: () => `${LT('My business', 'Only you (owner) can see this page')}
+        ${seg('inv', ['Payback', 'Loans & lease', 'Documents'])}
+        ${panel('inv', 0, `<div class="md-sec"><div class="md-hero nv-invest-hero"><div><div class="md-hero-k">Money back from profit</div><div class="md-hero-n">₹1,73,755</div><div class="md-hero-s">of ₹5,21,000 invested</div></div>${ring(33)}</div></div>
+          <div class="md-sec"><div class="nv-invest-road"><i style="width:33%"></i>${[10,25,50,75,100].map((v) => `<span style="left:${v}%"><b>${v === 100 ? 'Break-even' : v + '%'}</b></span>`).join('')}</div></div>
+          <div class="md-sec"><div class="md-bento">
+            <div class="md-tile">${ic('calendar')}<span><span class="md-tile-n">Mar 2028</span><br><span class="md-tile-l">Break-even</span></span></div>
+            <div class="md-tile">${ic('target')}<span><span class="md-tile-n">₹3,47,245</span><br><span class="md-tile-l">Still to recover</span></span></div></div></div>
+          <div class="md-sec"><div class="md-bento">
+            <div class="md-tile">${ic('trend')}<span><span class="md-tile-n">₹23,450</span><br><span class="md-tile-l">Avg profit / month</span></span></div>
+            <div class="md-tile">${ic('clock')}<span><span class="md-tile-n">15</span><br><span class="md-tile-l">Months to break-even</span></span></div></div></div>
+          <div class="md-sec">${secH('Milestones')}<div class="md-card nv-invest-milestones">
+            ${['First booking','First month in profit','10% paid back','25% paid back','Half way: 50% paid back'].map((t, i) => `<div class="nv-invest-milestone ${i < 3 ? 'done' : i === 3 ? 'next' : ''}"><i>${ic(i < 3 ? 'check' : i === 3 ? 'star' : 'lock', 14)}</i><div><b>${t}</b><span>${i < 3 ? 'Achieved' : i === 3 ? 'Next milestone' : 'Locked'}</span></div></div>`).join('')}</div></div>
+          <div class="md-sec">${secH('Profit each month')}<div class="md-card"><div class="nv-invest-chart">${[42,55,48,68,62,76,71,84,79,92,88,96].map((v, i) => `<div><i style="height:${v}%"></i><span>${['J','F','M','A','M','J','J','A','S','O','N','D'][i]}</span></div>`).join('')}</div></div></div>
+          <div class="md-sec">${secH('What you invested')}<div class="md-group md-card">
+            ${row(`<span class="md-ib">${ic('receipt', 20)}</span>`, 'Interiors & furniture', '10 Feb 2025', '<b>₹6.5L</b>')}
+            ${row(`<span class="md-ib">${ic('receipt', 20)}</span>`, 'Rental deposit', '2 Feb 2025', '<b>₹3L</b>')}
+            ${row(`<span class="md-ib">${ic('receipt', 20)}</span>`, 'Beds & lockers', '20 Feb 2025', '<b>₹2.4L</b>')}</div></div>`)}
+        ${panel('inv', 1, `<div class="md-sec"><div class="md-card">${kv('Loan', 'Not answered')}${kv('Partners', 'Not answered')}${kv('Rented / leased', 'Yes')}</div></div>
+          <div class="md-sec">${secH('Lease')}<div class="md-card">${kv('Ends', '31 Mar 2028')}${kv('Monthly rent', '₹82,000')}${kv('Verdict', 'At risk', 'total')}</div></div>`)}
+        ${panel('inv', 2, `<div class="md-sec">${secH('Legal documents')}<div class="md-group md-card">
+          ${row(`<span class="md-ib">${ic('doc', 20)}</span>`, 'Fire NOC', 'Expires 16 Jan 2027', pill('Due soon', 'warn'))}
+          ${row(`<span class="md-ib">${ic('doc', 20)}</span>`, 'Trade licence', 'Expires 29 Jan 2027', pill('Due soon', 'warn'))}
+          ${row(`<span class="md-ib">${ic('doc', 20)}</span>`, 'Property insurance', 'Expires 23 Mar 2027', pill('Valid', 'ok'))}</div></div>`)}`
+    },
+    health: {
+      title: 'Business health', push: true, back: 'more', tab: 'more',
+      right: `<button class="md-icbtn" aria-label="Download summary">${ic('doc', 20)}</button>`,
+      body: () => `${LT('Business health', 'Social Backpackers · last 30 days')}
+        <div class="md-sec"><div class="md-hero nv-health-hero"><div><div class="md-hero-k">Business health</div><div class="md-hero-n">78</div><div class="md-hero-s">Healthy · ▲ 4 vs last week</div></div>${ring(78)}</div></div>
+        <div class="md-sec"><div class="md-bento">
+          <div class="md-tile">${ic('check')}<span><span class="md-tile-n">4</span><br><span class="md-tile-l">Good</span></span></div>
+          <div class="md-tile warn">${ic('pulse')}<span><span class="md-tile-n">3</span><br><span class="md-tile-l">Need attention</span></span></div></div></div>
+        <div class="md-sec">${secH('Top things to do')}<div class="md-card nv-health-actions">
+          <div class="nv-health-action bad"><b>1</b><div><span>Unpaid dues</span><p>Send WhatsApp payment reminders today and take advance payments at booking.</p><button class="md-link" data-go="payments">See payments →</button></div></div>
+          <div class="nv-health-action warn"><b>2</b><div><span>Cancellations & repeat guests</span><p>Many cancellations: take a small advance and confirm 24 hours before arrival.</p><button class="md-link" data-go="guests">See guests →</button></div></div>
+          <div class="nv-health-action warn"><b>3</b><div><span>Profit</span><p>Add rent, salaries and bills in Expenses & profit — without them profit can’t be measured.</p><button class="md-link" data-go="expenses">Expenses & profit →</button></div></div>
+        </div></div>
+        <div class="md-sec">${secH('Needs attention')}<div class="nv-health-grid">
+          <div class="md-card nv-health-area warn"><div class="nv-health-head"><b>Pricing</b>${pill('Watch', 'warn')}</div><strong>₹1,240 / night</strong><p>Money received per available unit-night · 4 full nights</p><small>Raise prices on full weekends and holidays.</small><details><summary>How it’s worked out</summary><p>Money received in the last 30 days ÷ nights available.</p></details></div>
+          <div class="md-card nv-health-area bad"><div class="nv-health-head"><b>Unpaid dues</b>${pill('Act now', 'bad')}</div><strong>₹7,200</strong><p>₹1,400 overdue more than 7 days · 3 guests owe money</p><button class="md-link" data-go="payments">See payments →</button></div>
+          <div class="md-card nv-health-area warn"><div class="nv-health-head"><b>Cancellations & repeat guests</b>${pill('Watch', 'warn')}</div><strong>18% cancelled / no-show</strong><p>6 of 34 bookings · 28% repeat guests</p></div>
+        </div></div>
+        <div class="md-sec">${secH('Doing well')}<div class="nv-health-grid">
+          <div class="md-card nv-health-area ok"><div class="nv-health-head"><b>Occupancy</b>${pill('Good', 'ok')}</div><strong>78%</strong><p>Last 30 days · previous 30 days 70%</p></div>
+          <div class="md-card nv-health-area ok"><div class="nv-health-head"><b>Direct vs OTA</b>${pill('Good', 'ok')}</div><strong>52% direct</strong><p>48% OTA · 90-day booking mix</p></div>
+        </div></div>
+        <div class="md-sec">${secH('Score every week')}<div class="md-card"><div class="nv-health-trend">${[68,72,70,75,74,78].map((v) => `<div><i style="height:${v}%"></i><span>${v}</span></div>`).join('')}</div></div></div>
+        <p class="md-muted" style="padding:0 var(--s4) var(--s4)">The score compares your property with its own past — not with other businesses.</p>`
     },
     expenses: {
       title: 'Expenses', push: true, back: 'more', tab: 'more',
@@ -470,6 +597,8 @@ APPS.owner = {
     { screen: 'events', cap: 'Events &amp; activities', desc: 'Events and bookable activities.' },
     { screen: 'dayvisits', cap: 'Day visitors', desc: 'Walk-in day passes and lunches.' },
     { screen: 'reports', cap: 'Reports', desc: 'Revenue, expenses and profit with source split.' },
+    { screen: 'investment', cap: 'My business', desc: 'Payback, milestones, investments, loans, lease and legal documents.' },
+    { screen: 'health', cap: 'Business health', desc: 'Health score, top actions, area-by-area status and weekly trend.' },
     { screen: 'expenses', cap: 'Expenses', desc: 'Categorised spend with a quick add sheet.' },
     { screen: 'pgrent', cap: 'PG rent', desc: 'Tenant rent due and paid.' },
     { screen: 'channels', cap: 'Channel manager', desc: 'OTA sync status.' },
@@ -510,7 +639,7 @@ APPS.guest = {
         <div class="md-search">${ic('search', 20)}<span><b>Anywhere · Any week</b>Add guests · women-only</span><button class="md-icbtn go" data-go="map" aria-label="Search">${ic('search', 18)}</button></div>
         ${chips([`${ic('bed', 16)}Hostels`, `${ic('pg', 16)}PGs`, `${ic('home', 16)}Homestays`, `${ic('shield', 16)}Women-only`, `${ic('wifi', 16)}Workation`])}
         <div class="md-sec" style="padding:0;margin-bottom:var(--s3)"><div style="padding:0 var(--s4)">${secH('Trending near you', 'See map', 'map')}</div>
-          <div class="md-hscroll">${stay(G.sunset, 'Social Backpackers', 'Koramangala · 1.2 km', '4.8', '649', `${ic('orbit', 14)}360° tour`)}${stay(G.forest, 'Green Leaf Homestay', 'Coorg · weekend pick', '4.9', '1,850', 'Guest favourite')}${stay(G.dusk, 'Her Space PG', 'HSR Layout · women-only', '4.7', '9,500<small>/mo</small>', `${ic('shield', 14)}Women-only`)}</div></div>
+          <div class="md-hscroll md-market-hscroll">${stay(G.sunset, 'Social Backpackers', 'Koramangala · 1.2 km', '4.8', '649', `${ic('orbit', 14)}360° tour`)}${stay(G.forest, 'Green Leaf Homestay', 'Coorg · weekend pick', '4.9', '1,850', 'Guest favourite')}${stay(G.dusk, 'Her Space PG', 'HSR Layout · women-only', '4.7', '9,500<small>/mo</small>', `${ic('shield', 14)}Women-only`)}</div></div>
         <div class="md-sec">${secH('Stay your way')}<div class="md-bento">
           <button class="md-type tall" style="--g:${G.sea}" data-go="map"><b>Hostels</b><span>Beds from ₹399</span></button>
           <button class="md-type" style="--g:${G.sand}" data-go="map"><b>PGs</b><span>Monthly · meals</span></button>

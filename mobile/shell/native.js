@@ -69,8 +69,20 @@ const confirmAsk = (msg) => window.confirm(msg);
 
 /* ---------- theme ---------- */
 const theme = () => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
-function applyTheme() { if (theme() === 'dark') root.dataset.theme = 'dark'; else delete root.dataset.theme; }
-function setTheme(t) { try { localStorage.setItem(THEME_KEY, t === 'dark' ? 'dark' : 'light'); } catch (e) { /* ignore */ } applyTheme(); app.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('on', b.dataset.themePick === t)); }
+function applyTheme() { root.dataset.theme = theme(); }
+const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon', 20);
+function syncThemeControls(t) {
+  app.querySelectorAll('[data-theme-toggle]').forEach((b) => {
+    b.innerHTML = themeIcon();
+    b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  });
+  app.querySelectorAll('[data-theme-pick]').forEach((b) => b.classList.toggle('on', b.dataset.themePick === t));
+}
+function setTheme(t) {
+  t = t === 'dark' ? 'dark' : 'light';
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* ignore */ }
+  applyTheme(); syncThemeControls(t);
+}
 applyTheme();
 
 /* ---------- session and property context ---------- */
@@ -138,6 +150,11 @@ async function boot() {
   return true;
 }
 const P = () => ({ p_property: X.pid });
+const localePill = () => {
+  const code = window.NS_LOCALE?.current?.() || localStorage.getItem('ns.lang') || 'en';
+  const lang = window.NS_LOCALE?.languages?.find((l) => l.code === code);
+  return `${lang?.short || lang?.native || code.toUpperCase()} · ₹`;
+};
 const allow = (perm) => (X.role === 'owner' ? true : typeof (X.perms[X.role] || {})[perm] === 'boolean' ? X.perms[X.role][perm] : permDefault(X.role, perm));
 const unitWord = () => (X.prop && X.prop.kind && X.prop.kind !== 'hostel' ? 'room' : 'bed');
 
@@ -147,7 +164,7 @@ function tabBar(id) {
   const on = TAB_IDS.includes(id) ? id : (S[id] && S[id].tab) || null;
   return `<nav class="md-tabbar" aria-label="Main">${TABS.map((t) => t === 'fab'
     ? `<button class="md-fab" data-sheet="quick" aria-label="Quick actions">${ic('plus', 26)}</button>`
-    : `<button class="md-tab" data-go="${t[0]}"${t[0] === on ? ' aria-current="page"' : ''}><i>${ic(t[2])}</i>${t[1]}</button>`).join('')}</nav>`;
+    : `<button class="md-tab" data-go="${t[0]}"${t[0] === on ? ' aria-current="page"' : ''}><i>${ic(t[2])}</i><span>${t[1]}</span></button>`).join('')}</nav>`;
 }
 const SHEET = '<div class="md-sheet-wrap" aria-hidden="true"><button class="md-scrim" data-close aria-label="Close"></button><div class="md-sheet" role="dialog" aria-modal="true"><div class="md-grab"></div><div class="md-sheet-c"></div></div></div>';
 function frame(id, m) {
@@ -202,6 +219,9 @@ function paint(id, m, scroll, quiet, skipSame) {
 let touched = false;
 app.addEventListener('input', () => { touched = true; }, true);
 async function render(id, arg, keepScroll) {
+  if (id !== 'calendar' && CAL.cleanup) {
+    CAL.cleanup(); CAL.cleanup = null; CAL.selection = null; CAL.extend = null;
+  }
   const my = ++token;
   const scroll = keepScroll ? (app.querySelector('.md-body') || {}).scrollTop : 0;
   const cached = keepScroll ? null : cacheGet(id, arg);
@@ -259,7 +279,7 @@ async function busy(btn, fn) {
 /* ================= HOME ================= */
 const header = () => ({
   left: `<button class="md-switch" data-sheet="property" aria-label="Switch property"><i translate="no">${ini(X.prop.name)}</i><span>${esc(X.prop.name || 'Property')}</span>${ic('down', 16)}</button>`,
-  right: `<button class="md-icbtn" data-go="notifications" aria-label="Notifications">${ic('bell')}<span class="md-dot" id="nv-dot" hidden></span></button>`
+  right: `<button class="md-icbtn" data-theme-toggle aria-label="${theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">${themeIcon()}</button><button class="md-icbtn" data-go="notifications" aria-label="Notifications">${ic('bell')}<span class="md-dot" id="nv-dot" hidden></span></button>`
 });
 let ac, lastUnread = null, bellTimer;
 function chime() {
@@ -457,11 +477,14 @@ function chargeSheet(id) {
 }
 
 /* ---------- new booking / walk-in ---------- */
-const NB = { guest: null, beds: [], bed: null };
+const NB = { guest: null, beds: [], bed: null, pre: null, cal: null, guestPre: null };
 S.newbooking = async (arg) => {
   const walk = arg === 'walkin';
-  const now = new Date(); const t0 = walk ? toInputDT(now) : `${ymd()}T14:00`; const t1 = `${addDays(ymd(), 1)}T11:00`;
-  NB.guest = null; NB.beds = []; NB.bed = NB.pre || null; NB.pre = null;
+  const now = new Date(); const cal = NB.cal; NB.cal = null;
+  const pre = NB.guestPre; NB.guestPre = null;
+  const t0 = cal ? `${cal.in}T14:00` : (walk ? toInputDT(now) : `${ymd()}T14:00`);
+  const t1 = cal ? `${cal.out}T11:00` : `${addDays(ymd(), 1)}T11:00`;
+  NB.guest = pre?.id || null; NB.beds = []; NB.bed = NB.pre || null; NB.pre = null;
   return {
     title: walk ? 'Walk-in' : 'New booking', tab: 'bookings',
     body: `<div class="md-sec nv-form" id="nb" style="margin-top:var(--s2)">
@@ -470,8 +493,8 @@ S.newbooking = async (arg) => {
         ${fld('Guests', inp('visitors', '1', 'type="number" min="1"'))}
         <button class="md-btn ghost block" data-do="findbeds">${ic('search', 18)}Find available ${unitWord()}s</button></div>
       <div id="nb-beds"></div>
-      <div class="md-card nv-form">${fld('Guest name', inp('name', '', 'autocomplete="off" placeholder="Search or type a new name"'))}<div id="nb-sug"></div>
-        ${fld('Phone', inp('phone', '', 'type="tel" inputmode="tel"'))}</div>
+      <div class="md-card nv-form">      ${fld('Guest name', inp('name', pre?.name || '', 'autocomplete="off" placeholder="Search or type a new name"'))}<div id="nb-sug"></div>
+      ${fld('Phone', inp('phone', pre?.phone || '', 'type="tel" inputmode="tel"'))}</div>
       <div class="md-card nv-form">${fld('Advance paid (₹, optional)', inp('adv', '', 'type="number" inputmode="decimal" min="0"'))}
         ${fld('Method', `<select class="nv-in" name="method">${opts([['upi', 'UPI'], ['cash', 'Cash'], ['card', 'Card'], ['bank', 'Bank transfer']], 'cash')}</select>`)}
         ${fld('UPI reference (UPI only)', inp('ref'))}
@@ -565,7 +588,7 @@ function hkSheet(id) {
 S.more = async () => {
   const it = (icon, t, go, hot) => `<button class="${hot ? 'hot' : ''}" data-go="${go}"><i>${ic(icon)}</i>${t}</button>`;
   const front = [it('calendar', 'Calendar', 'calendar', 1), it('wallet', 'Payments', X.pg ? 'pgpay' : 'payments', 1), !X.pg && it('sparkle', 'House-keeping', 'housekeeping'), !X.pg && it('doc', 'Form C', 'formc'), X.resort && it('people', 'Groups', 'groups'), it('user', 'Guests', 'guests'), X.resort && it('star', 'Events', 'events'), X.resort && it('checkin', 'Day visitors', 'dayvisits'), !X.pg && it('scan', 'Self check-in', 'selfcheckins'), X.pg && it('people', 'Tenants', 'tenants')].filter(Boolean);
-  const money = [it('chart', 'Reports', 'reports', 1), it('trend', 'Revenue', 'reports'), it('receipt', 'Expenses', 'expenses'), X.pg && it('pg', 'PG rent', 'pgpay')].filter(Boolean);
+  const money = [it('chart', 'Reports', 'reports', 1), isMgr() && it('pulse', 'Business health', 'health'), X.role === 'owner' && it('trend', 'My business', 'investment'), it('trend', 'Revenue', 'reports'), it('receipt', 'Expenses', 'expenses'), X.pg && it('pg', 'PG rent', 'pgpay')].filter(Boolean);
   const channels = [it('link', 'Channel manager', 'ota'), it('globe', 'OTAs', 'ota'), isMgr() && !X.pg && it('map', 'Free listing', 'listing'), it('chat', 'WhatsApp', 'whatsapp')].filter(Boolean);
   const setup = [it('bed', 'Rooms &amp; beds', 'roomsetup'), it('building', 'Branches', 'branches'), isMgr() && it('users', 'Team', 'team'), isMgr() && it('sliders', 'Settings', 'settings')].filter(Boolean);
   const me = X.props.find((p) => p.property_id === X.pid) || {};
@@ -578,7 +601,7 @@ S.more = async () => {
       <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${channels.join('')}</div></div></div>
       <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${setup.join('')}</div></div></div>
       <div class="md-group md-card">
-        ${row(ib('globe'), 'Language & currency', 'English · ₹ (follows your location)', chev()).replace('<button class="md-row"', '<button class="md-row" data-sheet="language"')}
+        ${row(ib('globe'), 'Language & currency', localePill() + ' (follows your location)', chev()).replace('<button class="md-row"', '<button class="md-row" data-sheet="language"')}
         ${row(ib('bell'), 'Notifications', 'Alerts for this property', chev(), 'notifications')}
         ${row(ib('sparkle'), 'Appearance', theme() === 'dark' ? 'Dark' : 'Light', chev()).replace('<button class="md-row"', '<button class="md-row" data-sheet="appearance"')}
         ${row(ib('help'), 'Help & support', 'Call, email or WhatsApp us', chev(), 'help')}
@@ -591,6 +614,156 @@ S.help = async () => ({
     <a class="md-row" href="https://wa.me/918098566636">${ib('share')}<span class="md-row-m"><span class="md-row-t">WhatsApp</span><span class="md-row-s">+91 80985 66636</span></span></a>
     <a class="md-row" href="mailto:thenammastay@gmail.com">${ib('doc')}<span class="md-row-m"><span class="md-row-t">Email</span><span class="md-row-s">thenammastay@gmail.com</span></span></a></div></div>`
 });
+
+/* ---------- business health ---------- */
+const HEALTH_WORD = { green: 'Good', amber: 'Watch', red: 'Act now', unknown: 'No data yet' };
+const HEALTH_TONE = { green: 'ok', amber: 'warn', red: 'bad', unknown: 'muted' };
+const HEALTH_LINK = {
+  occupancy: ['calendar', 'Open calendar'], pricing: ['settings', 'Set prices'], profit: ['expenses', 'Expenses & profit'],
+  cash: ['payments', 'See payments'], mix: ['ota', 'Channel manager'], guests: ['guests', 'See guests'],
+  compliance: ['branches', 'Documents'], payback: ['settings', 'My business']
+};
+S.health = async () => {
+  const h = await rpc('business_health', P());
+  const owner = h.view === 'owner';
+  const score = h.score;
+  const tone = score == null ? 'unknown' : score >= 75 ? 'green' : score >= 55 ? 'amber' : 'red';
+  const t = h.trend || [];
+  const prev = t.length >= 2 ? t[t.length - 2].score : null;
+  const delta = score != null && prev != null ? score - prev : null;
+  const count = (status) => (h.areas || []).filter((a) => a.status === status).length;
+  const actionRows = (h.actions || []).map((a, i) => {
+    const link = HEALTH_LINK[a.area];
+    return `<div class="nv-health-action ${HEALTH_TONE[a.status] || 'muted'}"><b>${i + 1}</b><div><span>${esc(a.area === 'cash' ? 'Unpaid dues' : titleCase(a.area))}</span><p>${esc(a.text)}</p>${link ? `<button class="md-link" data-go="${link[0]}">${esc(link[1])} →</button>` : ''}</div></div>`;
+  }).join('');
+  const areaCard = (a) => `<div class="md-card nv-health-area ${HEALTH_TONE[a.status] || 'muted'}">
+    <div class="nv-health-head"><b>${esc(a.title)}</b>${pill(HEALTH_WORD[a.status] || 'No data', HEALTH_TONE[a.status] || 'muted')}</div>
+    <strong>${esc(a.value)}</strong><p>${esc(a.detail || '')}</p>
+    ${a.tip ? `<small>${esc(a.tip)}</small>` : ''}
+    ${a.how ? `<details><summary>How it’s worked out</summary><p>${esc(a.how)}</p></details>` : ''}
+    ${HEALTH_LINK[a.key] && a.status !== 'green' ? `<button class="md-link" data-go="${HEALTH_LINK[a.key][0]}">${esc(HEALTH_LINK[a.key][1])} →</button>` : ''}
+  </div>`;
+  const section = (title, status, list) => list.length ? `<div class="md-sec">${secH(title)}<div class="nv-health-grid">${list.map(areaCard).join('')}</div></div>` : '';
+  const order = { red: 0, amber: 1, green: 2, unknown: 3 };
+  const areas = h.areas || [];
+  const attention = areas.filter((a) => ['red', 'amber'].includes(a.status)).sort((a, b) => order[a.status] - order[b.status] || (b.weight || 0) - (a.weight || 0));
+  const good = areas.filter((a) => a.status === 'green');
+  const unknown = areas.filter((a) => a.status === 'unknown');
+  const trend = owner && t.length >= 2 ? `<div class="md-sec">${secH('Score every week', delta == null ? '' : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)} vs last week`)}
+    <div class="md-card"><div class="nv-health-trend">${t.map((x) => `<div><i style="height:${Math.max(8, x.score)}%"></i><span>${x.score}</span></div>`).join('')}</div></div></div>` : '';
+  return {
+    title: 'Business health', tab: 'more',
+    right: owner ? `<button class="md-icbtn" data-do="healthprint" aria-label="Download summary">${ic('doc', 20)}</button>` : '',
+    body: `${LT('Business health', `${esc(X.prop.name || '')} · last 30 days, compared with your own past`)}
+      <div class="md-sec"><div class="md-hero nv-health-hero"><div><div class="md-hero-k">${owner ? 'Business health' : 'Operations score'}</div><div class="md-hero-n">${score == null ? '—' : score}</div><div class="md-hero-s">${esc(h.label || '')}${delta == null ? '' : ` · ${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)} vs last week`}</div></div>${ring(score == null ? 0 : score)}</div></div>
+      <div class="md-sec"><div class="md-bento"><div class="md-tile">${ic('check')}<span><span class="md-tile-n">${count('green')}</span><br><span class="md-tile-l">Good</span></span></div><div class="md-tile warn">${ic('pulse')}<span><span class="md-tile-n">${count('amber') + count('red')}</span><br><span class="md-tile-l">Need attention</span></span></div></div></div>
+      <div class="md-sec">${secH('Top things to do')}${actionRows ? `<div class="md-card nv-health-actions">${actionRows}</div>` : empty('Nothing urgent', 'Keep doing what you’re doing.')}</div>
+      ${section('Needs attention', 'amber', attention)}${section('Doing well', 'green', good)}${section('Not enough data yet', 'unknown', unknown)}${trend}
+      <p class="md-muted" style="padding:0 var(--s4) var(--s4)">The score compares your property with its own past — not with other businesses. Areas without enough data are left out. It’s a guide, not financial advice.</p>`
+  };
+
+  /* ---------- My business ---------- */
+  const INV = { tab: 'payback', summary: null, docs: [], business: null };
+  const INV_DOC_TYPES = [['trade_licence', 'Trade licence'], ['fire_noc', 'Fire NOC'], ['fssai', 'FSSAI licence'], ['gst', 'GST certificate'],
+    ['police', 'Police registration'], ['tourism', 'Tourism registration'], ['rental_agreement', 'Rental agreement'], ['lease_deed', 'Lease deed'],
+    ['insurance', 'Insurance'], ['building_approval', 'Building approval / OC'], ['pollution', 'Pollution board consent'], ['other', 'Other']];
+  const INV_DOC_LABEL = Object.fromEntries(INV_DOC_TYPES);
+  const invMonth = (ym) => {
+    if (!ym) return '';
+    const [y, m] = ym.split('-').map(Number);
+    return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`;
+  };
+  S.investment = async () => {
+    if (X.role !== 'owner') return { title: 'My business', tab: 'more', body: empty('Owner only', 'Only the property owner can see this page.') };
+    const [s, docs, biz] = await Promise.all([rpc('invest_summary', P()), rpc('legal_docs_list', P()), safe(rpc('biz_summary', P()))]);
+    INV.summary = s; INV.docs = docs || []; INV.business = biz;
+    const pct = Math.max(0, Math.min(100, Number(s.pct || 0)));
+    const remaining = Number(s.remaining_paise || 0);
+    const avg = s.avg3_paise == null ? null : Number(s.avg3_paise);
+    const milestones = (s.milestones || []).map((m) => `<div class="nv-invest-milestone${m.achieved_on ? ' done' : m.key === s.next ? ' next' : ''}">
+      <i>${m.achieved_on ? ic('check', 14) : ic(m.key === 'p100' ? 'star' : 'lock', 14)}</i><div><b>${esc(m.title)}</b><span>${m.achieved_on ? invMonth(String(m.achieved_on).slice(0, 7)) : m.key === s.next ? `${rupees(s.next_needed_paise)} to go` : 'Locked'}</span></div></div>`).join('');
+    const months = (s.months || []).slice(-12);
+    const max = Math.max(1, ...months.map((m) => Math.abs(Number(m.profit_paise || 0))));
+    const chart = months.length ? `<div class="nv-invest-chart">${months.map((m) => {
+      const v = Number(m.profit_paise || 0); const h = Math.max(4, Math.round(100 * Math.abs(v) / max));
+      return `<div><i class="${v < 0 ? 'neg' : ''}" style="height:${h}%"></i><span>${esc(invMonth(m.month).slice(0, 3))}</span></div>`;
+    }).join('')}</div>` : empty('No months yet', '');
+    const items = (s.items || []).map((x) => row(ib('receipt'), esc(x.title), d(x.invested_on), `<b>${rupees(x.amount_paise)}</b>`).replace('<button class="md-row"', `<button class="md-row" data-do="investmentedit" data-arg="${x.id}"`)).join('');
+    const payback = `${s.invested_paise > 0 ? `<div class="md-sec"><div class="md-hero nv-invest-hero"><div><div class="md-hero-k">Money back from profit</div><div class="md-hero-n">${rupees(Math.max(0, s.recovered_paise))}</div><div class="md-hero-s">of ${rupees(s.invested_paise)} invested</div></div>${ring(pct)}</div></div>
+      <div class="md-sec"><div class="nv-invest-road"><i style="width:${pct}%"></i>${[10, 25, 50, 75, 100].map((v) => `<span style="left:${v}%"><b>${v === 100 ? 'Break-even' : v + '%'}</b></span>`).join('')}</div></div>
+      <div class="md-sec"><div class="md-bento"><div class="md-tile">${ic('calendar')}<span><span class="md-tile-n">${s.breakeven_month ? invMonth(s.breakeven_month) : 'Not yet'}</span><br><span class="md-tile-l">Break-even</span></span></div><div class="md-tile">${ic('target')}<span><span class="md-tile-n">${rupees(remaining)}</span><br><span class="md-tile-l">Still to recover</span></span></div></div></div>
+      <div class="md-sec"><div class="md-bento"><div class="md-tile">${ic('trend')}<span><span class="md-tile-n">${avg == null ? '—' : rupees(avg)}</span><br><span class="md-tile-l">Avg profit / month</span></span></div><div class="md-tile">${ic('clock')}<span><span class="md-tile-n">${s.months_left == null ? '—' : s.months_left}</span><br><span class="md-tile-l">Months to break-even</span></span></div></div></div>`
+      : `<div class="md-sec"><div class="md-card nv-invest-welcome"><h2>How much did you invest to start ${esc(X.prop.name || 'your property')}?</h2><p class="md-muted">Add interiors, beds, deposit and upgrades. TheNammaStay will show how much profit has paid them back.</p><button class="md-btn block" data-do="investmentadd">${ic('plus', 20)}Add investment</button></div></div>`}
+      ${milestones ? `<div class="md-sec">${secH('Milestones')}<div class="md-card nv-invest-milestones">${milestones}</div></div>` : ''}
+      <div class="md-sec">${secH('Profit each month')}<div class="md-card">${chart}</div></div>
+      <div class="md-sec">${secH('What you invested')}<button class="md-btn sm ghost" data-do="investmentadd">${ic('plus', 16)}Add</button><div class="md-group md-card">${items || empty('No investments', 'Add the first item.')}</div></div>`;
+    const business = biz ? `<div class="md-sec"><div class="md-card">${kvs([
+      ['Loan', biz.profile?.has_loan === true ? 'Yes' : biz.profile?.has_loan === false ? 'No' : 'Not answered'],
+      ['Partners', biz.profile?.has_partners === true ? 'Yes' : biz.profile?.has_partners === false ? 'No' : 'Not answered'],
+      ['Rented / leased', biz.profile?.is_rented === true ? 'Yes' : biz.profile?.is_rented === false ? 'No' : 'Not answered']
+    ])}</div></div>
+      ${(biz.loans?.items || []).length ? `<div class="md-sec">${secH('Loans')}<div class="md-group md-card">${biz.loans.items.map((l) => row(ib('wallet'), esc(l.lender || 'Loan'), `${rupees(l.outstanding_paise)} outstanding · ${l.rate_pct}%`, `<b>${rupees(l.emi_paise)}/mo</b>`)).join('')}</div></div>` : ''}
+      ${(biz.partners?.items || []).length ? `<div class="md-sec">${secH('Partners')}<div class="md-group md-card">${biz.partners.items.map((p) => row(avt(p.name), esc(p.name), `${p.share_pct}% share`, `<b>${rupees(p.profit_share_paise)}</b>`)).join('')}</div></div>` : ''}
+      ${biz.lease ? `<div class="md-sec">${secH('Lease')}<div class="md-card">${kvs([['Ends', d(biz.lease.end_on)], ['Monthly rent', rupees(biz.lease.rent_paise)], ['Verdict', esc(titleCase(biz.lease.verdict || ''))]])}</div></div>` : ''}`
+      : empty('Business details unavailable', 'The loans, partners and lease module is not installed yet.');
+    const docsHtml = `<div class="md-sec">${secH('Legal documents')}<button class="md-btn sm ghost" data-do="investmentdoc">${ic('plus', 16)}Upload</button>${INV.docs.length
+      ? `<div class="md-group md-card">${INV.docs.map((d) => row(ib('doc'), esc(d.title), `${esc(INV_DOC_LABEL[d.doc_type] || titleCase(d.doc_type))}${d.expires_on ? ' · expires ' + fmtDay(d.expires_on) : ' · no expiry'}`, pill(d.status === 'expired' ? 'Expired' : d.status === 'due' ? 'Due soon' : d.status === 'valid' ? 'Valid' : 'Stored', d.status === 'expired' ? 'bad' : d.status === 'due' ? 'warn' : 'ok'))).join('')}</div>`
+      : empty('No documents', 'Upload licences and certificates here.')}</div>`;
+    return {
+      title: 'My business', tab: 'more',
+      right: `<button class="md-icbtn" data-do="investmentadd" aria-label="Add investment">${ic('plus')}</button>`,
+      body: `${LT('My business', 'Only you (owner) can see this page')}
+        ${seg('inv', ['Payback', 'Loans & lease', 'Documents'], ['payback', 'business', 'documents'].indexOf(INV.tab))}
+        ${panel('inv', 0, payback, INV.tab === 'payback' ? 0 : -1)}
+        ${panel('inv', 1, business, INV.tab === 'business' ? 1 : -1)}
+        ${panel('inv', 2, docsHtml, INV.tab === 'documents' ? 2 : -1)}`
+    };
+  };
+
+  function investmentSheet(item = null) {
+    openSheet(`<h3>${item ? 'Edit investment' : 'Add investment'}</h3><div class="nv-form">
+      ${fld('What was it for?', inp('title', item?.title || '', 'maxlength="80" placeholder="Interiors & furniture"'))}
+      ${fld('Amount (₹)', inp('amount', item ? item.amount_paise / 100 : '', 'type="number" inputmode="decimal" min="0"'))}
+      ${fld('Date', inp('on', item?.invested_on || ymd(), 'type="date"'))}${fld('Note', inp('note', item?.note || '', 'maxlength="200"'))}
+      <button class="md-btn block" data-save>Save</button>${item ? '<button class="md-btn ghost block" data-delete>Delete</button>' : ''}</div>`, (c) => {
+      c.querySelector('[data-save]').addEventListener('click', (e) => busy(e.target, async () => {
+        const v = vals(c); const amount = toPaise(v.amount);
+        if (!v.title || !(amount > 0)) throw new Error('Enter a name and amount.');
+        await rpc('investment_save', { p_property: X.pid, p: { id: item?.id || null, title: v.title, amount_paise: amount, invested_on: v.on, note: v.note } });
+        toast(item ? 'Investment updated' : 'Investment added'); closeSheet(); await reload();
+      }));
+      c.querySelector('[data-delete]')?.addEventListener('click', (e) => busy(e.target, async () => {
+        if (!confirmAsk('Delete this investment?')) return;
+        await rpc('investment_delete', { p_id: item.id }); toast('Investment deleted'); closeSheet(); await reload();
+      }));
+    });
+  }
+  function investmentDocSheet() {
+    openSheet(`<h3>Upload document</h3><div class="nv-form">
+      ${fld('Type', `<select class="nv-in" name="type">${opts(INV_DOC_TYPES, 'trade_licence')}</select>`)}
+      ${fld('Name', inp('title', '', 'maxlength="80"'))}${fld('Number', inp('number', '', 'maxlength="60"'))}
+      ${fld('Issued on', inp('issued', '', 'type="date"'))}${fld('Expires on', inp('expires', '', 'type="date"'))}
+      ${fld('File', `<input class="nv-in" type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp">`)}
+      ${fld('Note', inp('note', '', 'maxlength="300"'))}<button class="md-btn block" data-save>Save</button></div>`, (c) => c.querySelector('[data-save]').addEventListener('click', (e) => busy(e.target, async () => {
+      const v = vals(c); const file = c.querySelector('[name=file]').files?.[0];
+      if (!v.title) throw new Error('Give the document a name.');
+      if (!file && !v.expires) throw new Error('Add a file or expiry date.');
+      const p = { id: null, doc_type: v.type, title: v.title, doc_number: v.number, issued_on: v.issued, expires_on: v.expires, note: v.note };
+      let uploaded = null;
+      if (file) {
+        if (file.size > 10 * 1024 * 1024) throw new Error('That file is over 10 MB.');
+        const ext = file.type === 'application/pdf' ? 'pdf' : file.type.split('/')[1].replace('jpeg', 'jpg');
+        uploaded = `${X.pid}/${newId()}.${ext}`;
+        const { error } = await sb.storage.from('owner-docs').upload(uploaded, file, { upsert: false, contentType: file.type });
+        if (error) throw new Error(error.message);
+        Object.assign(p, { file_path: uploaded, file_name: file.name.slice(0, 160), file_size: file.size });
+      }
+      try { await rpc('legal_doc_save', { p_property: X.pid, p }); }
+      catch (err) { if (uploaded) safe(sb.storage.from('owner-docs').remove([uploaded])); throw err; }
+      toast('Document saved'); closeSheet(); await reload();
+    })));
+  }
+};
 S.notifications = async () => {
   const rows = await q(sb.from('notifications').select('id, title, body, booking_id, created_at, read_at').eq('property_id', X.pid).order('created_at', { ascending: false }).limit(50));
   const unread = rows.some((r) => !r.read_at);
@@ -599,29 +772,205 @@ S.notifications = async () => {
 };
 
 /* ---------- calendar ---------- */
-let calFrom = null;
-S.calendar = async (shift) => {
-  if (!calFrom || shift === 'reset') calFrom = ymd();
-  else if (shift) calFrom = addDays(calFrom, Number(shift) * 7);
-  const r = await rpc('calendar_range', { p_property: X.pid, p_from: calFrom, p_days: 7 });
-  const days = Array.from({ length: 7 }, (_, i) => addDays(calFrom, i));
-  const col = (iso) => Math.max(0, Math.min(7, Math.floor((new Date(iso) - new Date(calFrom + 'T00:00:00+05:30')) / 86400000)));
-  const cls = { checked_in: 'st-occ', confirmed: 'st-arr', pending: 'st-pen', checked_out: 'st-out', cancelled: 'st-can', no_show: 'st-can' };
-  const beds = r.beds || [];
-  const cells = beds.map((b, i) => {
-    const bars = (r.bookings || []).filter((x) => x.bed_id === b.id && x.status !== 'cancelled' && x.status !== 'no_show').map((x) => {
-      const s = col(x.check_in_at); const e = Math.max(s + 1, Math.min(7, Math.ceil((new Date(x.check_out_at) - new Date(calFrom + 'T00:00:00+05:30')) / 86400000)));
-      if (e <= 0 || s >= 7) return '';
-      return `<div class="md-bar ${cls[x.status] || 'st-occ'}" data-go="booking" data-arg="${x.id}" style="grid-row:${i + 2};grid-column:${s + 2}/${e + 2}">${esc((x.guest || '').split(' ')[0])}</div>`;
+const CAL = { mode: 'week', from: null, data: null, days: [], taken: new Map(), drag: null, extend: null, selection: null, cleanup: null, suppressClick: false };
+const calMonthStart = (d) => d.slice(0, 8) + '01';
+const calMonthDays = (d) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7), 0)).getUTCDate();
+const calNights = (startIso, endIso) => {
+  const out = []; let x = ymd(startIso); const last = addDays(ymd(endIso), -1);
+  do { out.push(x); x = addDays(x, 1); } while (x <= last); return out;
+};
+const calStayNights = (b) => Math.max(1, Math.round((new Date(ymd(b.check_out_at) + 'T12:00:00Z') - new Date(ymd(b.check_in_at) + 'T12:00:00Z')) / 86400000));
+function calPaintSelection() {
+  const grid = app.querySelector('.md-wk'); if (!grid) return;
+  grid.querySelectorAll('.md-cal-cell').forEach((c) => c.classList.remove('is-selected', 'is-bad'));
+  const s = CAL.selection; if (!s) return;
+  const lo = Math.min(s.a, s.b); const hi = Math.max(s.a, s.b);
+  grid.querySelectorAll(`.md-cal-cell[data-bed="${s.bed}"]`).forEach((c) => {
+    const i = Number(c.dataset.i); if (i >= lo && i <= hi) c.classList.add(s.bad ? 'is-bad' : 'is-selected');
+  });
+}
+function calHint(html) {
+  const h = document.getElementById('cal-hint'); if (h) h.innerHTML = html;
+}
+function calMoveProblem(b, bedId, startIdx) {
+  const orig = CAL.days.indexOf(ymd(b.check_in_at)); const n = calStayNights(b);
+  if (b.status === 'checked_out') return 'Checked-out stays can’t be moved.';
+  if (b.status === 'checked_in' && startIdx !== orig) return 'Checked-in guests can only move to another bed on the same dates.';
+  if (startIdx < 0 || startIdx + n > CAL.days.length) return 'The stay does not fit in this calendar view.';
+  if (startIdx !== orig && CAL.days[startIdx] < addDays(ymd(), -1)) return 'A stay can’t be moved into the past.';
+  const own = bedId === b.bed_id ? new Set(calNights(b.check_in_at, b.check_out_at)) : new Set();
+  for (let i = 0; i < n; i++) {
+    const day = CAL.days[startIdx + i];
+    if (CAL.taken.get(bedId)?.has(day) && !own.has(day)) return 'Part of those nights is already booked or blocked.';
+  }
+  return null;
+}
+function calExtendProblem(b, endIdx) {
+  if (!['pending', 'confirmed', 'checked_in'].includes(b.status)) return 'This stay can’t be extended from the calendar.';
+  const first = CAL.days.indexOf(ymd(b.check_out_at));
+  if (first < 0 || endIdx < first) return 'Drag to a free night on or after the current check-out.';
+  for (let i = first; i <= endIdx; i++) if (CAL.taken.get(b.bed_id)?.has(CAL.days[i])) return `${CAL.days[i]} is already booked or blocked.`;
+  return null;
+}
+function calConfirmMove(b, bedId, startIdx) {
+  const bed = CAL.data.beds.find((x) => x.id === bedId); if (!bed) return;
+  const n = calStayNights(b); const inT = toInputDT(b.check_in_at).slice(11); const outT = toInputDT(b.check_out_at).slice(11);
+  const newIn = CAL.days[startIdx]; const newOut = addDays(newIn, n);
+  openSheet(`<h3>Move ${esc(b.guest || 'booking')}?</h3><div class="md-card nv-form">
+    ${kvs([['From', esc(CAL.data.beds.find((x) => x.id === b.bed_id)?.label || 'Current bed')], ['To', esc(bed.label)], ['Dates', `${d(newIn)} – ${d(newOut)}`]])}
+    <button class="md-btn block" data-confirm>Move booking</button></div>`, (c) => c.querySelector('[data-confirm]').addEventListener('click', (e) => busy(e.target, async () => {
+    await rpc('update_booking', { p_booking: b.id, p: {
+      check_in_at: fromInputDT(`${newIn}T${inT}`), check_out_at: fromInputDT(`${newOut}T${outT}`), bed_id: bedId
+    } });
+    toast(`${b.guest || 'Booking'} moved to ${bed.label}`); closeSheet(); await reload();
+  })));
+}
+function calConfirmExtend(b, endIdx) {
+  const first = CAL.days.indexOf(ymd(b.check_out_at)); const added = endIdx - first + 1;
+  const outT = toInputDT(b.check_out_at).slice(11); const newOut = fromInputDT(`${addDays(CAL.days[endIdx], 1)}T${outT}`);
+  openSheet(`<h3>Extend ${esc(b.guest || 'stay')}?</h3><div class="md-card nv-form">
+    ${kvs([['Current check-out', d(b.check_out_at)], ['New check-out', d(newOut)], ['Additional nights', String(added)]])}
+    <button class="md-btn block" data-confirm>Extend stay</button></div>`, (c) => c.querySelector('[data-confirm]').addEventListener('click', (e) => busy(e.target, async () => {
+    await rpc('update_booking', { p_booking: b.id, p: { check_out_at: newOut } });
+    toast(`Stay extended by ${added} night${added === 1 ? '' : 's'}`); closeSheet(); await reload();
+  })));
+}
+function calBlockSheet(k) {
+  openSheet(`<h3>Maintenance block</h3><div class="nv-form">
+    ${fld('From', inp('from', toInputDT(k.starts_at), 'type="datetime-local"'))}${fld('Until', inp('to', toInputDT(k.ends_at), 'type="datetime-local"'))}${fld('Reason', inp('reason', k.reason || 'Maintenance'))}
+    <button class="md-btn block" data-save>Save changes</button><button class="md-btn ghost block" data-remove>Remove block</button></div>`, (c) => {
+    c.querySelector('[data-save]').addEventListener('click', (e) => busy(e.target, async () => {
+      const v = vals(c); if (v.to <= v.from) throw new Error('End must be after start.');
+      await q(sb.from('bed_blocks').delete().eq('id', k.id));
+      try { await rpc('set_bed_block', { p_bed: k.bed_id, p_from: fromInputDT(v.from), p_to: fromInputDT(v.to), p_reason: v.reason || 'Maintenance' }); }
+      catch (err) { await rpc('set_bed_block', { p_bed: k.bed_id, p_from: k.starts_at, p_to: k.ends_at, p_reason: k.reason }).catch(() => {}); throw err; }
+      toast('Block updated'); closeSheet(); await reload();
+    }));
+    c.querySelector('[data-remove]').addEventListener('click', (e) => busy(e.target, async () => {
+      await q(sb.from('bed_blocks').delete().eq('id', k.id)); toast('Block removed'); closeSheet(); await reload();
+    }));
+  });
+}
+function wireCalendar(el) {
+  const grid = el.querySelector('.md-wk'); if (!grid) return;
+  if (CAL.cleanup) CAL.cleanup();
+  let pointer = null; let timer = null;
+  const suppress = () => { CAL.suppressClick = true; setTimeout(() => { CAL.suppressClick = false; }, 100); };
+  const cellAt = (x, y) => document.elementsFromPoint(x, y).find((n) => n.classList?.contains('md-cal-cell'));
+  const down = (e) => {
+    const resize = e.target.closest('[data-cal-resize]');
+    const bar = e.target.closest('[data-cal-booking]');
+    if (resize) {
+      const b = CAL.data.bookings.find((x) => x.id === resize.closest('[data-cal-booking]').dataset.calBooking);
+      if (b) { CAL.extend = { b, x0: e.clientX, y0: e.clientY, active: true, target: null }; e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    if (!bar) return;
+    const b = CAL.data.bookings.find((x) => x.id === bar.dataset.calBooking);
+    if (!b || b.status === 'checked_out') return;
+    const c = cellAt(e.clientX, e.clientY); const start = CAL.days.indexOf(ymd(b.check_in_at));
+    pointer = { b, bar, start, grab: c ? Number(c.dataset.i) - start : 0, x0: e.clientX, y0: e.clientY, active: false, target: null, touch: e.pointerType === 'touch', held: false };
+    if (pointer.touch) timer = setTimeout(() => { if (pointer) pointer.held = true; }, 250);
+    else { e.preventDefault(); e.stopPropagation(); }
+  };
+  const move = (e) => {
+    if (CAL.extend) {
+      const c = cellAt(e.clientX, e.clientY); if (!c || c.dataset.bed !== CAL.extend.b.bed_id) return;
+      const endIdx = Number(c.dataset.i); CAL.extend.target = { endIdx, bad: calExtendProblem(CAL.extend.b, endIdx) };
+      CAL.selection = { bed: CAL.extend.b.bed_id, a: CAL.days.indexOf(ymd(CAL.extend.b.check_out_at)), b: endIdx, bad: !!CAL.extend.target.bad };
+      calPaintSelection(); return;
+    }
+    if (!pointer) return;
+    const moved = Math.hypot(e.clientX - pointer.x0, e.clientY - pointer.y0);
+    if (pointer.touch && !pointer.held) { if (moved > 8) { clearTimeout(timer); pointer = null; } return; }
+    if (!pointer.active && moved < 6) return;
+    if (!pointer.active) { pointer.active = true; pointer.bar.classList.add('md-cal-dragging'); e.preventDefault(); }
+    const c = cellAt(e.clientX, e.clientY); if (!c) { pointer.target = null; CAL.selection = null; calPaintSelection(); return; }
+    const startIdx = pointer.b.status === 'checked_in' ? pointer.start : Number(c.dataset.i) - pointer.grab;
+    const bad = calMoveProblem(pointer.b, c.dataset.bed, startIdx);
+    pointer.target = { bedId: c.dataset.bed, startIdx, bad };
+    CAL.selection = { bed: c.dataset.bed, a: startIdx, b: startIdx + calStayNights(pointer.b) - 1, bad: !!bad }; calPaintSelection();
+  };
+  const up = () => {
+    clearTimeout(timer);
+    if (CAL.extend) {
+      const x = CAL.extend; CAL.extend = null;
+      if (x.target && !x.target.bad) calConfirmExtend(x.b, x.target.endIdx);
+      else if (x.target?.bad) toast(x.target.bad, true);
+      CAL.selection = null; calPaintSelection(); suppress(); return;
+    }
+    if (!pointer) return;
+    const p = pointer; pointer = null; p.bar.classList.remove('md-cal-dragging');
+    if (!p.active) return;
+    if (p.target && !p.target.bad) calConfirmMove(p.b, p.target.bedId, p.target.startIdx);
+    else if (p.target?.bad) toast(p.target.bad, true);
+    CAL.selection = null; calPaintSelection(); suppress();
+  };
+  const cancel = () => { clearTimeout(timer); pointer = null; CAL.extend = null; CAL.selection = null; calPaintSelection(); };
+  grid.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move, { passive: false });
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', cancel);
+  CAL.cleanup = () => {
+    grid.removeEventListener('pointerdown', down);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', cancel);
+  };
+  grid.addEventListener('click', (e) => {
+    if (CAL.suppressClick) { e.preventDefault(); e.stopPropagation(); return; }
+    const block = e.target.closest('[data-cal-block]'); if (block) { e.preventDefault(); calBlockSheet(CAL.data.blocks.find((x) => x.id === block.dataset.calBlock)); return; }
+    const c = e.target.closest('[data-cal-cell]'); if (!c) return;
+    const i = Number(c.dataset.i); const bed = c.dataset.bed;
+    if (CAL.selection && CAL.selection.bed === bed) {
+      const lo = CAL.selection.a; const hi = i;
+      NB.pre = bed; NB.cal = { in: CAL.days[Math.min(lo, hi)], out: addDays(CAL.days[Math.max(lo, hi)], 1) };
+      CAL.selection = null; calPaintSelection(); go('newbooking'); return;
+    }
+    if (CAL.taken.get(bed)?.has(CAL.days[i])) return;
+    CAL.selection = { bed, a: i, b: i, bad: false }; calPaintSelection();
+    calHint(`<b>Tap the last night</b> on this bed, or tap the same night for a 1-night booking. <button class="md-btn sm ghost" data-do="calclear">Cancel</button>`);
+  });
+}
+S.calendar = async () => {
+  CAL.selection = null; CAL.extend = null;
+  if (!CAL.from) CAL.from = CAL.mode === 'month' ? calMonthStart(ymd()) : addDays(ymd(), -2);
+  const count = CAL.mode === 'month' ? calMonthDays(CAL.from) : 9;
+  const r = await rpc('calendar_range', { p_property: X.pid, p_from: CAL.from, p_days: count });
+  CAL.days = Array.from({ length: count }, (_, i) => addDays(CAL.from, i)); CAL.data = r;
+  CAL.taken.clear();
+  (r.beds || []).forEach((b) => CAL.taken.set(b.id, new Set()));
+  (r.bookings || []).filter((b) => ['pending', 'confirmed', 'checked_in'].includes(b.status)).forEach((b) => calNights(b.check_in_at, b.check_out_at).forEach((d) => CAL.taken.get(b.bed_id)?.add(d)));
+  (r.blocks || []).forEach((k) => calNights(k.starts_at, k.ends_at).forEach((d) => CAL.taken.get(k.bed_id)?.add(d)));
+  const cls = { checked_in: 'st-occ', confirmed: 'st-arr', pending: 'st-pen', checked_out: 'st-out' };
+  const cells = (r.beds || []).map((b, row) => {
+    const gridCells = CAL.days.map((d, i) => `<i class="md-cal-cell${CAL.taken.get(b.id)?.has(d) ? ' is-taken' : ''}" data-cal-cell data-bed="${b.id}" data-i="${i}" style="grid-row:${row + 2};grid-column:${i + 2}"></i>`).join('');
+    const bars = (r.bookings || []).filter((x) => x.bed_id === b.id && ['pending', 'confirmed', 'checked_in', 'checked_out'].includes(x.status)).map((x) => {
+      const s = CAL.days.indexOf(ymd(x.check_in_at)); const e = CAL.days.indexOf(addDays(ymd(x.check_out_at), -1));
+      const from = s < 0 ? 0 : s; const to = e < 0 ? -1 : Math.min(CAL.days.length - 1, e);
+      if (to < from) return '';
+      const canExtend = ['pending', 'confirmed', 'checked_in'].includes(x.status) && CAL.days.includes(ymd(x.check_out_at));
+      return `<button type="button" class="md-bar ${cls[x.status] || 'st-occ'}" data-cal-booking="${x.id}" data-bed="${b.id}" data-go="booking" data-arg="${x.id}" style="grid-row:${row + 2};grid-column:${from + 2}/${to + 3}">${esc((x.guest || '').split(' ')[0])}${canExtend ? '<i class="md-cal-resize" data-cal-resize aria-hidden="true"></i>' : ''}</button>`;
     }).join('');
-    return `<b style="grid-row:${i + 2}">${esc(b.label)}</b>${bars}`;
+    const blocks = (r.blocks || []).filter((x) => x.bed_id === b.id).map((x) => {
+      const s = CAL.days.indexOf(ymd(x.starts_at)); const e = CAL.days.indexOf(addDays(ymd(x.ends_at), -1));
+      const from = s < 0 ? 0 : s; const to = e < 0 ? -1 : Math.min(CAL.days.length - 1, e);
+      if (to < from) return '';
+      return `<button type="button" class="md-bar st-blk" data-cal-block="${x.id}" style="grid-row:${row + 2};grid-column:${from + 2}/${to + 3}">${esc(x.reason || 'Blocked')}</button>`;
+    }).join('');
+    return `<b style="grid-row:${row + 2}">${esc(b.label)}</b>${gridCells}${bars}${blocks}`;
   }).join('');
+  const title = CAL.mode === 'month'
+    ? new Date(CAL.from + 'T12:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : `${fmtDay(CAL.days[0] + 'T12:00:00+05:30')} – ${fmtDay(CAL.days[count - 1] + 'T12:00:00+05:30')}`;
   return {
     title: 'Calendar', tab: 'more',
-    right: `<button class="md-icbtn" data-do="calnav" data-arg="-1" aria-label="Previous week">${ic('back')}</button><button class="md-icbtn" data-do="calnav" data-arg="reset" aria-label="Today">${ic('calendar')}</button><button class="md-icbtn" data-do="calnav" data-arg="1" aria-label="Next week">${ic('chev')}</button>`,
-    body: `${LT('Calendar', `${fmtDay(calFrom + 'T12:00:00+05:30')} – ${fmtDay(days[6] + 'T12:00:00+05:30')}`)}
-      <div class="md-wk"><span></span>${days.map((x) => `<span${x === ymd() ? ' class="today"' : ''}>${Number(x.slice(8))}</span>`).join('')}${cells}</div>
-      ${beds.length ? '' : empty('No rooms', '')}<p class="md-muted" style="padding:var(--s3) var(--s4)">Tap a bar to open the booking.</p>`
+    right: `<button class="md-icbtn" data-do="calnav" data-arg="-1" aria-label="Previous">${ic('back')}</button><button class="md-icbtn" data-do="calnav" data-arg="reset" aria-label="Today">${ic('calendar')}</button><button class="md-icbtn" data-do="calnav" data-arg="1" aria-label="Next">${ic('chev')}</button>`,
+    body: `${LT('Calendar', title)}<div class="md-chips"><button class="md-chip${CAL.mode === 'week' ? ' on' : ''}" data-do="calmode" data-arg="week">9 days</button><button class="md-chip${CAL.mode === 'month' ? ' on' : ''}" data-do="calmode" data-arg="month">Month</button></div>
+      <div id="cal-hint" class="md-muted" style="padding:0 var(--s4) var(--s3)">Tap a free cell to create a booking. Tap a booking to view it.</div>
+      <div class="md-cal-scroll"><div class="md-wk" style="--cal-days:${count};min-width:${55 + count * 38}px"><span></span>${CAL.days.map((x) => `<span${x === ymd() ? ' class="today"' : ''}>${Number(x.slice(8))}</span>`).join('')}${cells}</div></div>
+      ${r.beds?.length ? '' : empty('No rooms', '')}`,
+    wire: wireCalendar
   };
 };
 
@@ -741,15 +1090,93 @@ async function loadGuests() {
 }
 S.guest = async (id) => {
   const p = await rpc('guest_profile', { p_guest: id }); const g = p.guest || {};
+  const address = [g.address, g.city, g.state, g.pincode].filter(Boolean).join(', ');
+  const last = p.last_stay;
+  const wa = g.phone ? `https://wa.me/${String(g.phone).replace(/\D/g, '')}` : '';
+  const stayRows = (p.stays || []).map((s) => row(ib('bed'), esc(s.code || 'Stay'),
+    `${d(s.check_in_at)} – ${d(s.check_out_at)} · ${esc([s.room, s.bed].filter(Boolean).join(' '))}`,
+    `<b>${rupees(s.paid_paise)}</b>${spill(s.status)}${chev()}`)
+    .replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${s.id}"`)).join('');
   return {
     title: g.full_name || 'Guest', tab: 'more',
-    right: g.phone ? `<a class="md-icbtn" href="tel:${esc(g.phone)}" aria-label="Call">${ic('phone', 20)}</a>` : '',
-    body: `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${avBtn(g.full_name, 'g:' + id, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${esc(g.full_name)}</h2><div class="md-muted">${esc([g.nationality, g.phone, g.email].filter(Boolean).join(' · '))}</div></div></div>
-      <div class="md-sec"><div class="md-bento"><div class="md-tile">${ic('calendar')}<span><span class="md-tile-n">${p.visits || 0}</span><br><span class="md-tile-l">Visits</span></span></div><div class="md-tile">${ic('wallet')}<span><span class="md-tile-n">${rupees(p.spend_paise)}</span><br><span class="md-tile-l">Total spend</span></span></div></div></div>
-      <div class="md-sec">${secH('Notes')}<div class="md-card nv-form"><textarea class="nv-in" name="notes" rows="3" placeholder="Preferences, allergies…">${esc(g.notes || '')}</textarea><button class="md-btn sm" data-do="savenotes" data-arg="${id}">Save notes</button></div></div>
-      <div class="md-sec">${secH('Stays')}${(p.stays || []).length ? `<div class="md-group md-card">${p.stays.map((s) => row(ib('bed'), esc(s.code || 'Stay'), `${d(s.check_in_at)}–${d(s.check_out_at)} · ${esc([s.room, s.bed].filter(Boolean).join(' '))}`, spill(s.status)).replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${s.id}"`)).join('')}</div>` : empty('No stays', '')}</div>`
+    right: `${g.phone ? `<a class="md-icbtn" href="tel:${esc(g.phone)}" aria-label="Call">${ic('phone', 20)}</a><a class="md-icbtn" href="${esc(wa)}" aria-label="Message guest">${ic('chat', 20)}</a>` : ''}<button class="md-icbtn" data-do="editguest" data-arg="${id}" aria-label="Edit profile">${ic('tool', 20)}</button>`,
+    body: `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)">${avBtn(g.full_name, 'g:' + id, 'lg')}<div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${esc(g.full_name)}</h2><div class="md-muted">${esc([g.phone, g.email].filter(Boolean).join(' · '))}</div><div style="margin-top:6px;display:flex;gap:6px">${(p.visits || 0) > 1 ? pill('Repeat guest', 'ok') : ''}${g.nationality ? pill(esc(g.nationality), 'warn') : ''}</div></div></div>
+      <div class="md-sec">${secH('Identity')}<div class="md-card">${kvs([
+        ['Date of birth', g.dob ? d(g.dob + 'T12:00:00+05:30') : '—'],
+        ['ID type', g.id_type ? esc(titleCase(g.id_type)) : '—'],
+        ['ID number', esc(g.id_number || '—')],
+        ['Address', address || '—']
+      ])}${g.id_doc_path || g.id_doc_back_path ? `<button class="md-btn ghost block" data-do="viewguestid" data-arg="${id}">${ic('doc', 18)}View ID${g.id_doc_path && g.id_doc_back_path ? ' (front & back)' : ''}</button>` : '<div class="md-muted" style="margin-top:var(--s2)">No ID photo on file.</div>'}</div></div>
+      <div class="md-sec">${secH('Lifetime')}<div class="md-card">${kvs([
+        ['Total stays', String(p.visits || 0)],
+        ['Total paid', rupees(p.spend_paise)],
+        ['Last stay', last ? `${d(last.check_in_at)} – ${d(last.check_out_at)}` : '—']
+      ])}</div></div>
+      ${p.current ? `<div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('checkin', 18)}</span><div><p style="margin:0"><b>Currently checked in</b><br>${esc(p.current.room)} · ${esc(p.current.bed)} · until ${d(p.current.check_out_at)}</p><button class="md-btn sm" data-go="booking" data-arg="${p.current.id}">View active booking</button></div></div></div>` : ''}
+      <div class="md-sec">${secH('Notes')}<div class="md-card nv-form"><textarea class="nv-in" name="notes" rows="4" placeholder="Preferences, requests…">${esc(g.notes || '')}</textarea><button class="md-btn sm" data-do="savenotes" data-arg="${id}">Save notes</button></div></div>
+      <div class="md-sec">${secH('Stay history')}${stayRows ? `<div class="md-group md-card">${stayRows}</div>` : empty('No stays yet', '')}</div>`,
+    bar: `<button class="md-btn ghost" data-do="editguest" data-arg="${id}">${ic('tool', 20)}Edit profile</button><button class="md-btn" data-do="guestbooking" data-arg="${id}">${ic('plus', 20)}New booking</button>`
   };
 };
+
+function editGuestSheet(id, g) {
+  openSheet(`<h3>Edit guest profile</h3><div class="nv-form">
+    ${fld('Full name', inp('full_name', g.full_name || '', 'maxlength="120"'))}
+    ${fld('Phone', inp('phone', g.phone || '', 'type="tel"'))}${fld('Email', inp('email', g.email || '', 'type="email"'))}
+    ${fld('Date of birth', inp('dob', g.dob || '', 'type="date"'))}
+    ${fld('Nationality', `<select class="nv-in" name="nationality">${countryOptions(g.nationality || 'India')}</select>`)}
+    ${fld('Proof of identity', `<select class="nv-in" name="id_type">${opts([['', 'None'], ...ID_TYPES], g.id_type || '')}</select>`)}
+    ${fld('ID number', inp('id_number', g.id_number || '', 'autocapitalize="characters"'))}
+    ${fld('Address', inp('address', g.address || '', 'maxlength="300"'))}
+    <div class="nv-row3">${fld('City', inp('city', g.city || ''))}${fld('State', inp('state', g.state || ''))}${fld('Pincode', inp('pincode', g.pincode || ''))}</div>
+    ${fld('Upload ID proof', `<input class="nv-in" type="file" name="id_proof" accept="image/*,application/pdf"><span class="md-muted" data-id-status>Upload a photo or PDF. Details will fill in automatically.</span>`)}
+    ${fld('Notes', `<textarea class="nv-in" name="notes" rows="4">${esc(g.notes || '')}</textarea>`)}
+    <button class="md-btn block" data-save>Save changes</button></div>`, (c) => {
+    c.querySelector('[name=id_proof]').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0]; const status = c.querySelector('[data-id-status]');
+      if (!file) return;
+      status.textContent = 'Reading details from the document…';
+      try {
+        const { parseIdText, readDocument, applyIdDetails } = await import('../js/id-read.js');
+        const filled = applyIdDetails(c, parseIdText(await readDocument(file)));
+        status.textContent = filled.length
+          ? `Filled ${filled.length} field${filled.length === 1 ? '' : 's'} from the document. Please check them.`
+          : 'Couldn’t read details from this document. Please type them in.';
+      } catch {
+        status.textContent = 'Couldn’t read this document automatically. Please type the details in.';
+      }
+    });
+    c.querySelector('[data-save]').addEventListener('click', (e) => busy(e.target, async () => {
+    const v = vals(c); if (v.full_name.length < 2) throw new Error('Enter the guest’s full name.');
+    const p = { full_name: v.full_name, phone: v.phone || null, email: v.email || null, dob: v.dob || null,
+      nationality: v.nationality || null, id_type: v.id_type || null, id_number: v.id_number || null,
+      address: v.address || null, city: v.city || null, state: v.state || null, pincode: v.pincode || null, notes: v.notes || null };
+    const proof = c.querySelector('[name=id_proof]').files?.[0];
+    if (proof) {
+      const small = await compressImage(proof);
+      p.id_doc_path = await uploadIdDoc(`${X.pid}/staff/${newId()}.${small.type === 'application/pdf' ? 'pdf' : 'jpg'}`, small);
+      p.id_doc_back_path = null;
+    }
+    const r = await rpc('update_guest', { p_guest: id, p });
+    const old = [p.id_doc_path && r?.old_id_doc_path, p.id_doc_back_path === null && r?.old_id_doc_back_path].filter(Boolean);
+    if (old.length) safe(sb.storage.from('guest-ids').remove(old));
+    toast('Guest profile saved'); closeSheet(); await reload();
+    }));
+  });
+}
+async function guestIdSheet(g) {
+  const sides = [['Front', g.id_doc_path], ['Back', g.id_doc_back_path]].filter(([, p]) => p);
+  if (!sides.length) { toast('No ID photo on file.', true); return; }
+  const loaded = await Promise.all(sides.map(async ([label, path]) => {
+    const { data, error } = await sb.storage.from('guest-ids').createSignedUrl(path, 300);
+    return { label, path, url: data?.signedUrl, error: error?.message };
+  }));
+  openSheet(`<h3>ID · ${esc(g.full_name)}</h3><div class="nv-form">${loaded.map((x) => `<div class="md-card">
+    <b>${x.label} side</b>${x.error || !x.url ? `<p class="md-muted">${esc(x.error || 'Couldn’t load this file.')}</p>`
+      : /\.pdf$/i.test(x.path) ? `<a class="md-btn ghost block" href="${esc(x.url)}" target="_blank">Open PDF</a>`
+      : `<img src="${esc(x.url)}" alt="${x.label} of ID" style="width:100%;border-radius:var(--r2);margin-top:var(--s2)">`}
+    </div>`).join('')}<p class="md-muted">Links expire in 5 minutes.</p></div>`);
+}
 
 /* ---------- team & settings ---------- */
 S.team = async () => {
@@ -1178,7 +1605,15 @@ const SHEETS = {
     <button data-go="newbooking"><i>${ic('plus', 24)}</i>New booking</button><button data-go="newbooking" data-arg="walkin"><i>${ic('checkin', 24)}</i>Walk-in</button>
     <button data-go="${X.pg ? 'tenants' : 'bookings'}"><i>${ic('wallet', 24)}</i>Take payment</button>${X.pg ? '' : `<button data-go="checkin"><i>${ic('scan', 24)}</i>Scan ID</button>`}
     <button data-do="expsheet"><i>${ic('receipt', 24)}</i>Add expense</button><button data-do="blockpick"><i>${ic('block', 24)}</i>Block dates</button></div>`,
-  language: () => `<h3>Language &amp; currency</h3><div class="md-group"><button class="md-pay on"><span class="md-ib g">${ic('globe', 20)}</span><span><b>English · ₹ INR</b><br><small class="md-muted">Follows your location (India)</small></span><i class="md-radio"></i></button></div><p class="md-muted">Prices, receipts and reports use Indian rupees. More languages are on the way.</p>`,
+  language: () => {
+    const langs = window.NS_LOCALE?.languages || [
+      ['en', 'English'], ['hi', 'हिन्दी'], ['kn', 'ಕನ್ನಡ'], ['ta', 'தமிழ்'], ['te', 'తెలుగు'], ['ml', 'മലയാളം'], ['mr', 'मराठी'],
+      ['bn', 'বাংলা'], ['gu', 'ગુજરાતી'], ['si', 'සිංහල'], ['ar', 'العربية'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch']
+    ].map(([code, native]) => ({ code, native, name: native }));
+    const current = window.NS_LOCALE?.current?.() || localStorage.getItem('ns.lang') || 'en';
+    return `<h3>Language &amp; currency</h3><div class="nv-language-list">${langs.map((l) =>
+      `<button class="md-pay${l.code === current ? ' on' : ''}" data-lang="${l.code}"><span class="md-ib${l.code === current ? ' g' : ''}">${ic('globe', 20)}</span><span><b>${l.native === l.name ? l.native : l.native + ' — ' + l.name}</b><br><small class="md-muted">${l.code === 'en' ? 'Recommended for India' : 'Interface language'}</small></span><i class="md-radio"></i></button>`).join('')}</div><p class="md-muted">Prices, receipts and reports follow your language and location.</p>`;
+  },
   appearance: () => `<h3>Appearance</h3>${['light', 'dark'].map((t) => `<button class="md-pay${theme() === t ? ' on' : ''}" data-theme-pick="${t}"><span class="md-ib${t === 'dark' ? '' : ' g'}">${ic(t === 'dark' ? 'shield' : 'sparkle', 20)}</span><span><b>${t === 'dark' ? 'Dark' : 'Light'}</b></span><i class="md-radio"></i></button>`).join('')}`,
   property: () => `<h3>Switch property</h3><div class="md-group">${X.props.map((p) => row(av(ini(p.property_name), hue(p.property_name)), esc(p.property_name), esc(titleCase(p.role)), p.property_id === X.pid ? pill('Current') : '').replace('<button class="md-row"', `<button class="md-row" data-do="switchprop" data-arg="${p.property_id}"`)).join('')}</div>`
 };
@@ -1210,6 +1645,12 @@ const ACT = {
     try { Object.keys(localStorage).filter((k) => k === 'ns.demo.session' || k === 'ns.temp.session' || /^sb-.+-auth-token$/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
     location.replace('index.html');
   },
+  healthprint: () => {
+    try { window.print(); } catch (e) { toast('Printing isn’t available here.', true); }
+  },
+  investmentadd: () => investmentSheet(),
+  investmentedit: (id) => investmentSheet((INV.summary?.items || []).find((x) => x.id === id)),
+  investmentdoc: () => investmentDocSheet(),
   act: (id, el) => bookingAction(id, el.dataset.act, el),
   paysheet: (id, el) => paySheet(id, Number(el.dataset.bal || 0)),
   bkmenu: (id, el) => bkMenu(id, el.dataset.st, Number(el.dataset.bal || 0)),
@@ -1228,7 +1669,17 @@ const ACT = {
   ratesheet: (id) => rateSheet(id),
   hksheet: (id) => hkSheet(id),
   hkset: (id, el) => busy(el, async () => { await rpc('hk_set', { p_bed: id, p_status: el.dataset.st, p_note: null }); toast('Updated'); closeSheet(); await reload(); }),
-  calnav: (v) => go('calendar', v),
+  calnav: (v) => {
+    if (v === 'reset') CAL.from = CAL.mode === 'month' ? calMonthStart(ymd()) : addDays(ymd(), -2);
+    else CAL.from = CAL.mode === 'month' ? calMonthStart(addDays(CAL.from, Number(v) * 31)) : addDays(CAL.from, Number(v) * 9);
+    reload();
+  },
+  calmode: (v) => {
+    CAL.mode = v;
+    CAL.from = v === 'month' ? calMonthStart(CAL.from || ymd()) : addDays(ymd(), -2);
+    reload();
+  },
+  calclear: () => { CAL.selection = null; calPaintSelection(); calHint('Tap a free cell to create a booking. Tap a booking to view it.'); },
   paymethod: (v) => { PAY.method = v || null; reload(); },
   payperiod: (v) => { PAY.period = v; reload(); },
   rpperiod: (v) => { RP.period = v; reload(); },
@@ -1247,6 +1698,19 @@ const ACT = {
     inp.click();
   },
   savenotes: (id, el) => busy(el, async () => { await q(sb.from('guests').update({ notes: app.querySelector('[name=notes]').value }).eq('id', id)); toast('Saved'); }),
+  editguest: async (id) => {
+    const p = await rpc('guest_profile', { p_guest: id });
+    editGuestSheet(id, p.guest || {});
+  },
+  viewguestid: async (id) => {
+    const p = await rpc('guest_profile', { p_guest: id });
+    await guestIdSheet(p.guest || {});
+  },
+  guestbooking: async (id) => {
+    const p = await rpc('guest_profile', { p_guest: id }); const g = p.guest || {};
+    NB.guestPre = { id, name: g.full_name || '', phone: g.phone || '' };
+    go('newbooking');
+  },
   addmember: () => addMemberSheet(),
   removemember: (id, el) => { if (confirmAsk(`Remove ${el.dataset.n}?`)) busy(null, async () => { await rpc('remove_member', { p_property: X.pid, p_user: id }); toast('Removed'); await reload(); }); },
   saveprop: (a, el) => busy(el, async () => {
@@ -1260,12 +1724,22 @@ const ACT = {
 
 function setSeg(key) {
   const [grp, i] = key.split(':');
+  if (grp === 'inv') INV.tab = ['payback', 'business', 'documents'][Number(i)] || 'payback';
   app.querySelectorAll(`[data-seg^="${grp}:"]`).forEach((b) => { const on = b.dataset.seg === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   app.querySelectorAll(`[data-panel^="${grp}:"]`).forEach((p) => { p.hidden = p.dataset.panel !== `${grp}:${i}`; });
 }
 document.addEventListener('click', (e) => {
   const t = e.target; let el;
+  if ((el = t.closest('[data-lang]'))) {
+    e.preventDefault(); e.stopPropagation();
+    const code = el.dataset.lang;
+    if (window.NS_LOCALE?.setLanguage) window.NS_LOCALE.setLanguage(code);
+    else { try { localStorage.setItem('ns.lang', code); } catch (err) { /* storage unavailable */ } location.reload(); }
+    return;
+  }
+  if (CAL.suppressClick && t.closest('[data-go]')) { e.preventDefault(); e.stopPropagation(); return; }
   if (t.closest('.md-sheet-c') === null && t.closest('.md-sheet-wrap') && t.closest('[data-close]')) { closeSheet(); return; }
+  if ((el = t.closest('[data-theme-toggle]'))) { setTheme(theme() === 'dark' ? 'light' : 'dark'); return; }
   if ((el = t.closest('[data-theme-pick]'))) { setTheme(el.dataset.themePick); return; }
   if ((el = t.closest('[data-close]'))) { closeSheet(); return; }
   if ((el = t.closest('[data-seg]'))) { setSeg(el.dataset.seg); return; }

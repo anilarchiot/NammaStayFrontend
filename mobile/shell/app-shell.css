@@ -1,9 +1,31 @@
 /* Full-screen fit of the prototype phone (docs/mobile-design.css). Same markup and styles on Android and iOS. */
-html,body.md-app-body{margin:0;height:100%;background:#FBF6E9;overscroll-behavior:none;-webkit-text-size-adjust:100%}
-[data-theme="dark"] html,[data-theme="dark"] body.md-app-body,html[data-theme="dark"] body.md-app-body{background:#0A1230}
+html,body.md-app-body{margin:0;height:100%;background:#000000;overscroll-behavior:none;-webkit-text-size-adjust:100%;color-scheme:dark}
+[data-theme="dark"] html,[data-theme="dark"] body.md-app-body,html[data-theme="dark"] body.md-app-body{background:#07090D}
+[data-theme="dark"] .md-app,html[data-theme="dark"] .md-app{--m-bg:#000000 !important;background:#000000 !important}
+[data-theme="dark"] .md-app .md-body,html[data-theme="dark"] .md-app .md-body,
+[data-theme="dark"] .md-app .md-status,html[data-theme="dark"] .md-app .md-status{background:#000000 !important}
+html[data-theme="light"],html[data-theme="light"] body.md-app-body{background:#FBF6E9;color-scheme:light}
+html[data-theme="light"] .md-app{
+  --m-bg:#FBF6E9;--m-surface:#FFFDF6;--m-elevated:#FFFFFF;--m-text:#101A3D;--m-muted:#5F6676;--m-line:#E7DFC7;
+  --m-accent:#1C9A6C;--m-accent-text:#157A56;--m-on-accent:#FFFFFF;--m-soft:#E3F3EA;--m-chip:#F1E9D3;
+  --m-hero:#0E1B3D;--m-amber:#8A5812;--m-amber-bg:#FCF0DC;--m-red:#A83232;--m-red-bg:#FBEAEA;
+  --m-violet:#5B45A8;--m-violet-bg:#EEE9FB;
+  background:var(--m-bg) !important;color-scheme:light;
+}
+html[data-theme="light"] .md-app .md-fab,
+html[data-theme="light"] .md-app .md-btn{
+  background:linear-gradient(135deg,#2FBF88,#168B60) !important;
+  color:#FFFFFF !important;
+  box-shadow:0 8px 22px -12px rgba(22,139,96,.55);
+}
+html[data-theme="light"] .md-app .md-btn.ghost{
+  background:#F1E9D3 !important;
+  color:#101A3D !important;
+  box-shadow:none;
+}
 .md-app-body *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .md-app{--sat:env(safe-area-inset-top,0px);--sab:max(env(safe-area-inset-bottom,0px),21px);
-  position:fixed;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none}
+  position:fixed;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;background:#000000}
 .md-app::after{display:none}
 .md-app .md-top{height:calc(56px + var(--sat));padding-top:var(--sat)}
 .md-app .md-body{padding-top:calc(56px + var(--sat));padding-bottom:calc(55px + var(--sab) + 21px)}
@@ -13,7 +35,7 @@ html,body.md-app-body{margin:0;height:100%;background:#FBF6E9;overscroll-behavio
 .md-app .md-actionbar{padding-bottom:var(--sab)}
 .md-app .md-sheet{bottom:calc(var(--s2) + env(safe-area-inset-bottom,0px));max-height:86%}
 .md-app .md-mapsheet{bottom:calc(55px + var(--sab))}
-.md-app .md-float{bottom:calc(55px + var(--sab) + 38.2% + var(--s3))}
+.md-app .md-float{bottom:calc(55px + var(--sab) + var(--golden-minor) + var(--s3))}
 .md-app button{touch-action:manipulation}
 .nv-boot{position:absolute;inset:0;display:grid;place-items:center;padding:var(--s4)}
 /* Loader: a progress bar that eases towards 90% while a few feel-good lines take turns. */
@@ -86,7 +108,7 @@ a.md-icbtn{display:grid;place-items:center;text-decoration:none;color:inherit}
 
 /* Booking stages and payment states: one hue per meaning, tuned for light and dark. */
 .md-app{--c-pending:#B7791F;--c-confirmed:#2F6FDE;--c-in:#14825B;--c-out:#5B6B86;--c-cancel:#C2415A;--c-noshow:#8B4FC9;--c-part:#C2641B}
-[data-theme="dark"] .md-app{--c-pending:#F2C26B;--c-confirmed:#7FAAFF;--c-in:#5FD8A8;--c-out:#A9B6CE;--c-cancel:#FF9DB0;--c-noshow:#C9A8FF;--c-part:#FFB074}
+[data-theme="dark"] .md-app{--c-pending:#FFB547;--c-confirmed:#00D9FF;--c-in:#4FE3A5;--c-out:#91A5B7;--c-cancel:#FF4D78;--c-noshow:#B976FF;--c-part:#FF8A4C}
 .md-pill.s-pending{background:color-mix(in srgb,var(--c-pending) 16%,transparent);color:var(--c-pending)}
 .md-pill.s-confirmed{background:color-mix(in srgb,var(--c-confirmed) 15%,transparent);color:var(--c-confirmed)}
 .md-pill.s-in,.md-pill.pay-paid{background:color-mix(in srgb,var(--c-in) 17%,transparent);color:var(--c-in)}
