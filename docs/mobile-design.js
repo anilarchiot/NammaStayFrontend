@@ -6,6 +6,16 @@
   const flowEl = document.getElementById('flow');
   const mapEl = document.getElementById('nav-map');
   const noteEl = document.getElementById('app-note');
+  const mobileScreenEl = document.getElementById('mobile-screen');
+  let mobilePhone = null;
+  let mobilePhones = [];
+  const params = new URLSearchParams(location.search);
+  const forceMobile = params.get('mobile') === '1';
+  const requestedScreen = params.get('screen');
+  const requestedApp = params.get('app');
+  const compareMode = params.get('compare') === '1';
+  if (forceMobile) document.body.classList.add('mobile-render');
+  if (compareMode) document.body.classList.add('compare-render');
 
   const statusBar = (onPhoto) => `<div class="md-status${onPhoto ? ' on-photo' : ''}" aria-hidden="true"><span>9:41</span><span class="md-island"></span><span class="md-status-r">${ic('wifi', 16)}<svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".45"/></svg></span></div>`;
 
@@ -20,7 +30,7 @@
     return `<nav class="md-tabbar" aria-label="Main">${app.tabs.map((t) => {
       if (t === 'fab') return `<button class="md-fab" data-sheet="${app.fab}" aria-label="Quick actions">${ic('plus', 26)}</button>`;
       const [tid, label, icon] = t;
-      return `<button class="md-tab" data-go="${tid}"${tid === on ? ' aria-current="page"' : ''}><i>${ic(icon)}</i>${label}</button>`;
+      return `<button class="md-tab" data-go="${tid}"${tid === on ? ' aria-current="page"' : ''}><i>${ic(icon)}</i><span>${label}</span></button>`;
     }).join('')}</nav>`;
   }
 
@@ -30,7 +40,7 @@
     const left = s.push ? `<button class="md-icbtn" data-go="${s.back || 'back'}" aria-label="Back">${ic('back')}</button>${s.left || ''}` : (s.left || '');
     const top = s.full ? '' : `<div class="${topCls}"><div class="md-top-l">${left}</div><div class="md-top-t">${s.title || ''}</div><div class="md-top-r">${s.right || ''}</div></div>`;
     const bodyCls = ['md-body', s.push ? 'is-push' : '', s.full ? 'full' : ''].filter(Boolean).join(' ');
-    return statusBar(s.clear || s.full) + top +
+    return statusBar(s.clear) + top +
       `<div class="${bodyCls}">${s.body()}</div>` +
       (s.bar ? `<div class="md-actionbar">${s.bar}</div>` : '') +
       (s.push ? '' : tabBar(app, id)) +
@@ -77,10 +87,11 @@
     phone.querySelectorAll(`[data-panel^="${grp}:"]`).forEach((p) => { p.hidden = p.dataset.panel !== `${grp}:${i}`; });
   }
 
-  function makePhone(appId, screen, sheet) {
+  function makePhone(appId, screen, sheet, theme) {
     const phone = document.createElement('div');
     phone.className = 'md-phone';
     phone.dataset.app = appId;
+    phone.dataset.theme = theme || (document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
     phone._history = [];
     render(phone, screen);
     if (sheet) openSheet(phone, sheet);
@@ -93,6 +104,13 @@
     const t = e.target;
     let el;
 
+    if ((el = t.closest('[data-lang]'))) {
+      e.preventDefault(); e.stopPropagation();
+      const code = el.dataset.lang;
+      if (window.NS_LOCALE?.setLanguage) window.NS_LOCALE.setLanguage(code);
+      else { try { localStorage.setItem('ns.lang', code); } catch (err) { /* storage unavailable */ } location.reload(); }
+      return;
+    }
     if ((el = t.closest('[data-heart]'))) {
       e.preventDefault(); e.stopPropagation();
       el.classList.toggle('on');
@@ -139,13 +157,35 @@
     document.querySelectorAll('[data-app-pick]').forEach((b) => b.setAttribute('aria-selected', b.dataset.appPick === appId));
     noteEl.textContent = app.note;
     flowEl.innerHTML = '';
-    app.flow.forEach((f, n) => {
-      const fig = document.createElement('figure');
-      fig.appendChild(makePhone(appId, f.screen, f.sheet));
-      const cap = document.createElement('figcaption');
-      cap.innerHTML = `<b>${n + 1}</b><h3>${f.cap}</h3><p>${f.desc}</p>`;
-      fig.appendChild(cap);
-      flowEl.appendChild(fig);
+    const requestedIndex = app.flow.findIndex((f) => f.screen === requestedScreen);
+    const selectedIndex = requestedIndex >= 0 ? requestedIndex : 0;
+    const sortedFlow = app.flow.map((f, n) => ({ f, n }))
+      .sort((a, b) => a.f.cap.replace(/&amp;/g, '&').localeCompare(b.f.cap.replace(/&amp;/g, '&'), undefined, { sensitivity: 'base' }));
+    mobileScreenEl.innerHTML = sortedFlow.map(({ f, n }) =>
+      `<option value="${n}">${f.cap.replace(/&amp;/g, '&')}</option>`).join('');
+    mobileScreenEl.value = String(selectedIndex);
+    const mobile = forceMobile || window.matchMedia('(max-width:480px)').matches;
+    const flows = (mobile || compareMode) ? [app.flow[selectedIndex]] : app.flow;
+    mobilePhones = [];
+    flows.forEach((f, n) => {
+      const themes = compareMode ? ['light', 'dark'] : [null];
+      themes.forEach((theme, i) => {
+        const fig = document.createElement('figure');
+        if (compareMode) fig.className = 'md-compare-figure';
+        const phone = makePhone(appId, f.screen, f.sheet, theme);
+        if (compareMode) {
+          mobilePhones.push(phone);
+          const label = document.createElement('div');
+          label.className = 'md-theme-label';
+          label.textContent = theme === 'dark' ? 'Dark · NFS Heat Night' : 'Light · Day';
+          fig.appendChild(label);
+        } else if (mobile) mobilePhone = phone;
+        fig.appendChild(phone);
+        const cap = document.createElement('figcaption');
+        cap.innerHTML = `<b>${n + 1}</b><h3>${f.cap}</h3><p>${f.desc}</p>`;
+        fig.appendChild(cap);
+        flowEl.appendChild(fig);
+      });
     });
     flowEl.scrollLeft = 0;
     mapEl.innerHTML = app.map.map(([icon, title, items]) =>
@@ -155,11 +195,23 @@
   document.querySelectorAll('[data-app-pick]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.appPick !== current) showApp(b.dataset.appPick);
   }));
+  mobileScreenEl.addEventListener('change', () => {
+    const f = APPS[current].flow[Number(mobileScreenEl.value)];
+    const phones = compareMode ? mobilePhones : (mobilePhone ? [mobilePhone] : []);
+    phones.forEach((phone) => {
+      render(phone, f.screen);
+      if (f.sheet) openSheet(phone, f.sheet);
+    });
+  });
   document.getElementById('tg-dark').addEventListener('change', (e) => {
-    if (e.target.checked) document.documentElement.dataset.theme = 'dark';
-    else delete document.documentElement.dataset.theme;
+    document.documentElement.classList.toggle('dark-mode', e.target.checked);
+    document.documentElement.dataset.theme = e.target.checked ? 'dark' : '';
+    document.querySelectorAll('.md-phone').forEach((phone) => {
+      phone.dataset.theme = e.target.checked ? 'dark' : 'light';
+    });
   });
   document.getElementById('tg-golden').addEventListener('change', (e) => document.body.classList.toggle('show-golden', e.target.checked));
+  if (!forceMobile) window.matchMedia('(max-width:480px)').addEventListener('change', () => showApp(current));
 
-  showApp('owner');
+  showApp(APPS[requestedApp] ? requestedApp : 'owner');
 })();

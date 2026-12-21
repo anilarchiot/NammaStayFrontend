@@ -7,10 +7,11 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../favicon.png?v=2">
 <link rel="stylesheet" href="../marketplace/fonts.css">
-<link rel="stylesheet" href="mobile-design.css">
+<link rel="stylesheet" href="mobile-design.css?v=6">
 <link rel="stylesheet" href="../marketplace/travel.css">
 </head>
 <body class="md-page">
+<div data-ns-locale data-ns-locale-ready="1" hidden></div>
 <div class="pg">
   <div class="pg-intro">
     <div class="pg-kick">Prototype · tap anything</div>
@@ -22,12 +23,16 @@
     <div class="pg-seg" role="tablist" aria-label="App">
       <button role="tab" data-app-pick="owner" aria-selected="true">Owner &amp; staff</button>
       <button role="tab" data-app-pick="guest" aria-selected="false">Guest marketplace</button>
+      <button role="tab" data-app-pick="marketing" aria-selected="false">Marketing &amp; login</button>
       <button role="tab" data-app-pick="admin" aria-selected="false">Platform admin</button>
     </div>
     <div class="pg-toggles">
       <label class="pg-tg"><input type="checkbox" id="tg-dark"> Dark mode</label>
       <label class="pg-tg"><input type="checkbox" id="tg-golden"> Golden-ratio grid</label>
     </div>
+    <label class="pg-mobile-picker">Screen
+      <select id="mobile-screen" aria-label="Choose a mobile screen"></select>
+    </label>
   </div>
 
   <p class="pg-app-note" id="app-note"></p>
@@ -51,7 +56,8 @@
     </div>
   </div>
 </div>
-<script src="mobile-design-data.js"></script>
-<script src="mobile-design.js"></script>
+<script src="mobile-design-data.js?v=6"></script>
+<script src="../assets/js/locale.js"></script>
+<script src="mobile-design.js?v=6"></script>
 </body>
 </html>

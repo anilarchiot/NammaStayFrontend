@@ -20,7 +20,7 @@ const types = {
   '.woff2': 'font/woff2',
 };
 
-function createLocalServer(root, { port = 0, host = '127.0.0.1' } = {}) {
+function createLocalServer(root, { port = 0, host = '127.0.0.1', rootRedirect = null } = {}) {
   const absoluteRoot = path.resolve(root);
   const fileCache = new Map();
   const MAX_CACHE_BYTES = 32 * 1024 * 1024;
@@ -50,6 +50,10 @@ function createLocalServer(root, { port = 0, host = '127.0.0.1' } = {}) {
     try { pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }
     catch { response.writeHead(400).end('Bad request'); return; }
     if (pathname.includes('\0')) { response.writeHead(400).end('Bad request'); return; }
+    if (pathname === '/' && rootRedirect) {
+      response.writeHead(302, { Location: rootRedirect, 'Cache-Control': 'no-cache' }).end();
+      return;
+    }
     const file = path.resolve(absoluteRoot, `.${pathname}`);
     if (!file.startsWith(absoluteRoot + path.sep) && file !== absoluteRoot) {
       response.writeHead(403).end('Forbidden');
@@ -73,7 +77,9 @@ function createLocalServer(root, { port = 0, host = '127.0.0.1' } = {}) {
         return;
       }
       const relative = path.relative(absoluteRoot, target);
+      const staticPrototype = relative.startsWith(`docs${path.sep}`) || relative.startsWith(`marketplace${path.sep}`);
       if (relative !== 'index.html' && !relative.endsWith('.html') && !relative.startsWith(`assets${path.sep}`)
+          && !staticPrototype
           && !['CNAME', 'robots.txt', '_headers', '.nojekyll'].includes(relative)) {
         response.writeHead(404).end('Not found');
         return;

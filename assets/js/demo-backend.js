@@ -1562,7 +1562,9 @@ const RPC = {
     const old = g.id_doc_path; const oldBack = g.id_doc_back_path;
     Object.assign(g, { full_name: 'full_name' in p ? p.full_name.trim() : g.full_name, phone, email, dob,
       nationality: 'nationality' in p ? (String(p.nationality || '').trim() || null) : g.nationality, id_type: type, id_number: idNo,
-      id_doc_path: p.id_doc_path || g.id_doc_path, id_doc_back_path: p.id_doc_back_path || g.id_doc_back_path, notes: 'notes' in p ? (String(p.notes || '').trim() || null) : g.notes, ...pickAddr(p, g), updated_at: new Date().toISOString() });
+      id_doc_path: 'id_doc_path' in p ? (p.id_doc_path || null) : g.id_doc_path,
+      id_doc_back_path: 'id_doc_back_path' in p ? (p.id_doc_back_path || null) : g.id_doc_back_path,
+      notes: 'notes' in p ? (String(p.notes || '').trim() || null) : g.notes, ...pickAddr(p, g), updated_at: new Date().toISOString() });
     return { id: g.id, old_id_doc_path: g.id_doc_path !== old ? old : null, old_id_doc_back_path: g.id_doc_back_path !== oldBack ? oldBack : null };
   },
   // ---- admin panel ----
