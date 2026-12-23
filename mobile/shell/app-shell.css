@@ -2,8 +2,32 @@
 html,body.md-app-body{margin:0;height:100%;background:#000000;overscroll-behavior:none;-webkit-text-size-adjust:100%;color-scheme:dark}
 [data-theme="dark"] html,[data-theme="dark"] body.md-app-body,html[data-theme="dark"] body.md-app-body{background:#000000}
 [data-theme="dark"] .md-app,html[data-theme="dark"] .md-app{--m-bg:#000000 !important;background:#000000 !important}
+[data-theme="dark"] .md-app,html[data-theme="dark"] .md-app{
+  --m-bg:#000000;--m-surface:#080B0E;--m-elevated:#0E1317;--m-text:#E4ECEE;--m-muted:#87989F;--m-line:#1B2429;
+  --m-accent:#53D8D1;--m-accent-text:#78DED8;--m-on-accent:#001617;--m-soft:#0A2422;--m-chip:#10161B;
+  --m-hero:#081012;--m-amber:#E0A455;--m-amber-bg:#2B2115;--m-red:#DB7289;--m-red-bg:#2A151C;
+  --m-violet:#AA8AD8;--m-violet-bg:#21182B;color-scheme:dark;
+}
 [data-theme="dark"] .md-app .md-body,html[data-theme="dark"] .md-app .md-body,
 [data-theme="dark"] .md-app .md-status,html[data-theme="dark"] .md-app .md-status{background:#000000 !important}
+html[data-theme="dark"] .md-app :is(.md-card,.md-tile,.md-chip,.md-switch,.md-search,.md-seg,.md-sheet,.md-mapsheet,.md-mini,.md-pay,.md-bed,.md-bubble i){
+  background:var(--m-surface) !important;border-color:var(--m-line);
+}
+html[data-theme="dark"] .md-app .md-hero{
+  background:radial-gradient(90% 90% at 100% 0%,rgba(83,216,209,.10),transparent 58%),radial-gradient(90% 80% at 0% 100%,rgba(170,138,216,.07),transparent 62%),linear-gradient(135deg,#0A1012,#080B0E) !important;
+  box-shadow:inset 0 0 0 1px rgba(83,216,209,.08);
+}
+html[data-theme="dark"] .md-app .md-fab,
+html[data-theme="dark"] .md-app .md-btn{
+  background:linear-gradient(135deg,#53D8D1,#2E8E90) !important;
+  color:#001617 !important;
+  box-shadow:0 8px 20px -14px rgba(83,216,209,.32);
+}
+html[data-theme="dark"] .md-app .md-btn.ghost{
+  background:#10161B !important;
+  color:#E4ECEE !important;
+  box-shadow:none;
+}
 html[data-theme="light"],html[data-theme="light"] body.md-app-body{background:#FBF6E9;color-scheme:light}
 html[data-theme="light"] .md-app{
   --m-bg:#FBF6E9;--m-surface:#FFFDF6;--m-elevated:#FFFFFF;--m-text:#101A3D;--m-muted:#5F6676;--m-line:#E7DFC7;

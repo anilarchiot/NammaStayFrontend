@@ -273,7 +273,7 @@ APPS.owner = {
         <div class="md-sec"><button class="md-card md-row" data-go="settings" style="padding:var(--s3) var(--s4)">${av('AK', 160)}<span class="md-row-m"><span class="md-row-t">Anil Kumar</span><span class="md-row-s">Owner · 2 properties · Pro plan</span></span>${ic('chev', 18)}</button></div>
         <div class="md-sec">${secH('Front desk')}<div class="md-card"><div class="md-grid4">${it('calendar', 'Calendar', 1, 'calendar')}${it('wallet', 'Payments', 1, 'payments')}${it('sparkle', 'House-keeping', 0, 'housekeeping')}${it('doc', 'Form C', 0, 'formc')}${it('people', 'Groups', 0, 'groups')}${it('user', 'Guests', 0, 'guests')}${it('star', 'Events', 0, 'events')}${it('checkin', 'Day visitors', 0, 'dayvisits')}</div></div></div>
         <div class="md-sec">${secH('Money')}<div class="md-card"><div class="md-grid4">${it('chart', 'Reports', 1, 'reports')}${it('pulse', 'Business health', 0, 'health')}${it('trend', 'Revenue', 0, 'reports')}${it('receipt', 'Expenses', 0, 'expenses')}${it('pg', 'PG rent', 0, 'pgrent')}</div></div></div>
-        <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${it('link', 'Channel manager', 0, 'channels')}${it('globe', 'OTAs', 0, 'channels')}${it('map', 'Free listing', 0, 'listing')}${it('chat', 'WhatsApp', 0, 'whatsapp')}</div></div></div>
+        <div class="md-sec">${secH('Channels')}<div class="md-card"><div class="md-grid4">${it('link', 'Channel manager', 0, 'channels')}${it('globe', 'OTAs', 0, 'channels')}${it('map', 'Listing', 0, 'listing')}${it('chat', 'WhatsApp', 0, 'whatsapp')}</div></div></div>
         <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${it('bed', 'Rooms &amp; beds', 0, 'roomsetup')}${it('building', 'Branches', 0, 'branches')}${it('users', 'Team', 0, 'team')}${it('sliders', 'Settings', 0, 'settings')}</div></div></div>
         <div class="md-group md-card">
           ${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'Language &amp; currency', 'Deutsch · € (follows your location)', ic('chev', 18), 'appearance')}
@@ -488,8 +488,8 @@ APPS.owner = {
       bar: `<button class="md-btn block">${ic('link', 20)}Sync now</button>`
     },
     listing: {
-      title: 'Free listing', push: true, back: 'more', tab: 'more',
-      body: () => `${LT('Free listing', 'Your page on the NammaStay marketplace')}
+      title: 'Listing', push: true, back: 'more', tab: 'more',
+      body: () => `${LT('Listing', 'Your page on TheNammaBookings')}
         <div class="md-sec">${photo(G.sunset, '<span class="md-photo-tag">Live</span>', '', 'height:160px')}</div>
         <div class="md-sec"><div class="md-card">${kv('Visibility', 'Public')}${kv('Photos', '12')}${kv('Profile complete', '86%')}<div class="md-progress"><i style="width:86%"></i></div></div></div>
         <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p style="margin:0"><b>Purni:</b> add 3 more photos of the dorm to get more bookings.</p></div></div></div>`,
@@ -617,7 +617,7 @@ APPS.owner = {
     { screen: 'expenses', cap: 'Expenses', desc: 'Categorised spend with a quick add sheet.' },
     { screen: 'pgrent', cap: 'PG rent', desc: 'Tenant rent due and paid.' },
     { screen: 'channels', cap: 'Channel manager', desc: 'OTA sync status.' },
-    { screen: 'listing', cap: 'Free listing', desc: 'Marketplace listing health.' },
+    { screen: 'listing', cap: 'Listing', desc: 'Marketplace listing health.' },
     { screen: 'whatsapp', cap: 'WhatsApp', desc: 'Guest message templates.' },
     { screen: 'roomsetup', cap: 'Rooms &amp; beds', desc: 'Room types and rates.' },
     { screen: 'branches', cap: 'Branches', desc: 'All properties at a glance.' },

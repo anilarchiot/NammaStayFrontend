@@ -669,7 +669,7 @@ S.more = async () => {
   const it = (icon, t, go, hot) => `<button class="${hot ? 'hot' : ''}" data-go="${go}"><i>${ic(icon)}</i>${t}</button>`;
   const front = [it('calendar', 'Calendar', 'calendar', 1), it('wallet', 'Payments', X.pg ? 'pgpay' : 'payments', 1), !X.pg && it('sparkle', 'House-keeping', 'housekeeping'), !X.pg && it('doc', 'Form C', 'formc'), X.resort && it('people', 'Groups', 'groups'), it('user', 'Guests', 'guests'), X.resort && it('star', 'Events', 'events'), X.resort && it('checkin', 'Day visitors', 'dayvisits'), !X.pg && it('scan', 'Self check-in', 'selfcheckins'), X.pg && it('people', 'Tenants', 'tenants')].filter(Boolean);
   const money = [it('chart', 'Reports', 'reports', 1), isMgr() && it('pulse', 'Business health', 'health'), X.role === 'owner' && it('trend', 'My business', 'investment'), it('trend', 'Revenue', 'reports'), it('receipt', 'Expenses', 'expenses'), X.pg && it('pg', 'PG rent', 'pgpay')].filter(Boolean);
-  const channels = [it('link', 'Channel manager', 'ota'), it('globe', 'OTAs', 'ota'), isMgr() && !X.pg && it('map', 'Free listing', 'listing'), it('chat', 'WhatsApp', 'whatsapp')].filter(Boolean);
+  const channels = [it('link', 'Channel manager', 'ota'), it('globe', 'OTAs', 'ota'), isMgr() && !X.pg && it('map', 'Listing', 'listing'), it('chat', 'WhatsApp', 'whatsapp')].filter(Boolean);
   const setup = [it('bed', 'Rooms &amp; beds', 'roomsetup'), it('building', 'Branches', 'branches'), isMgr() && it('users', 'Team', 'team'), isMgr() && it('sliders', 'Settings', 'settings')].filter(Boolean);
   const me = X.props.find((p) => p.property_id === X.pid) || {};
   return {
@@ -1507,8 +1507,8 @@ S.listing = async () => {
   const live = r.exists && p.enabled;
   const tip = !p.headline ? 'add a short headline' : !p.about ? 'describe your place' : photos < 3 ? 'add at least 3 photos (on the website)' : !(p.amenities || []).length ? 'list your amenities (on the website)' : !p.whatsapp ? 'add a WhatsApp number' : 'add your rooms';
   return {
-    title: 'Free listing', tab: 'more',
-    body: `${LT('Free listing', 'Your booking page on TheNammaStay')}
+    title: 'Listing', tab: 'more',
+    body: `${LT('Listing', 'Your booking page on TheNammaBookings')}
       <div class="md-sec"><div class="md-hero" style="grid-template-columns:1fr"><div><div class="md-hero-k">${live ? 'Live' : 'Not live yet'}</div><div class="md-hero-n" style="font-size:var(--fs-h2)">${esc((r.property || {}).name || X.prop.name || '')}</div><div class="md-hero-s">${esc(url.replace(/^https?:\/\//, ''))}</div></div></div></div>
       <div class="md-sec"><div class="md-card">${kvs([['Visibility', live ? pill('Public', 's-in') : pill('Off', 'muted')], ['Photos', String(photos)], [`${titleCase(unitWord())}s on sale`, String(r.rooms || 0)], ['Profile complete', `${pct}%`]])}<div class="md-progress"><i style="width:${pct}%"></i></div></div></div>
       ${pct < 100 ? `<div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p style="margin:0"><b>Tip:</b> ${tip} to get more bookings.</p></div></div></div>` : ''}
