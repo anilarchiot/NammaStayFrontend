@@ -490,10 +490,10 @@ APPS.owner = {
     listing: {
       title: 'Listing', push: true, back: 'more', tab: 'more',
       body: () => `${LT('Listing', 'Your page on TheNammaBookings')}
-        <div class="md-sec">${photo(G.sunset, '<span class="md-photo-tag">Live</span>', '', 'height:160px')}</div>
-        <div class="md-sec"><div class="md-card">${kv('Visibility', 'Public')}${kv('Photos', '12')}${kv('Profile complete', '86%')}<div class="md-progress"><i style="width:86%"></i></div></div></div>
-        <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p style="margin:0"><b>Purni:</b> add 3 more photos of the dorm to get more bookings.</p></div></div></div>`,
-      bar: `<button class="md-btn block">Edit listing</button>`
+        <div class="md-sec"><div class="md-hero" style="grid-template-columns:1fr"><div><div class="md-hero-k">Verification required</div><div class="md-hero-n" style="font-size:var(--fs-h2)">Social Backpackers</div><div class="md-hero-s">Page address appears after admin verification.</div></div></div></div>
+        <div class="md-sec"><div class="md-card">${kv('Property name', 'Social Backpackers')}${kv('Address', 'Koramangala, Bengaluru')}${kv('Photos', '12')}${kv('Profile complete', '86%')}<div class="md-progress"><i style="width:86%"></i></div></div></div>
+        <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('shield', 18)}</span><div><p style="margin:0"><b>Admin verification:</b> upload the rental agreement and property photos. The page address is shared only after approval.</p></div></div></div>`,
+      bar: `<button class="md-btn block" data-sheet="listingedit">Verify &amp; publish</button>`
     },
     whatsapp: {
       title: 'WhatsApp', push: true, back: 'more', tab: 'more',
@@ -592,7 +592,16 @@ APPS.owner = {
     property: () => `<h3>Switch property</h3><div class="md-card">
       ${row(`<span class="md-ib g">${ic('building', 20)}</span>`, 'Social Backpackers', 'Hostel · Bengaluru · 50 beds', ic('check', 20))}
       ${row(`<span class="md-ib">${ic('pg', 20)}</span>`, 'Namma Nest PG', 'PG · Koramangala · 32 beds', '')}
-      ${row(`<span class="md-ib">${ic('plus', 20)}</span>`, 'Add a property', '', '')}</div>`
+      ${row(`<span class="md-ib">${ic('plus', 20)}</span>`, 'Add a property', '', '')}</div>`,
+    listingedit: () => `<h3>Verify &amp; publish</h3><div class="nv-form nv-listing-form">
+      <div class="md-card">${field('Property name', 'Social Backpackers')}${field('Address', 'Koramangala, Bengaluru')}</div>
+      <label class="nv-f"><span>Rental agreement</span><input class="nv-in" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><small class="md-muted">Upload the rental agreement or lease deed.</small></label>
+      <label class="nv-f"><span>Property photos</span><input class="nv-in" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="md-muted">Upload at least 3 real property photos.</small></label>
+      ${field('Headline', 'A cosy backpacker stay in Bengaluru')}${field('About', 'Quiet rooms, shared spaces and a friendly community.')}${field('WhatsApp number', '+91 98765 43210')}
+      <div class="nv-banner k-cancel">Upload your agreement and photos for admin verification.</div>
+      <span class="md-muted">The page address is shared only after admin verification.</span>
+      <button class="md-btn block" data-close>Upload to verify</button>
+      <button class="md-btn ghost block" disabled>Post live</button></div>`
   },
   flow: [
     { screen: 'home', cap: 'Today', desc: 'Front desk at a glance: occupancy hero (1.618 : 1), a bento of tappable counts, a Purni nudge and today’s arrivals.' },

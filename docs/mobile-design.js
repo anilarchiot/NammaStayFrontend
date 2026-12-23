@@ -18,10 +18,9 @@
   const compareMode = params.get('compare') === '1';
   if (forceMobile) document.body.classList.add('mobile-render');
   if (compareMode) document.body.classList.add('compare-render');
-  if (requestedTheme === 'dark' || requestedTheme === 'light') {
-    document.documentElement.classList.toggle('dark-mode', requestedTheme === 'dark');
-    document.documentElement.dataset.theme = requestedTheme === 'dark' ? 'dark' : '';
-  }
+  const defaultTheme = requestedTheme === 'light' ? 'light' : 'dark';
+  document.documentElement.classList.toggle('dark-mode', defaultTheme === 'dark');
+  document.documentElement.dataset.theme = defaultTheme === 'dark' ? 'dark' : '';
 
   const statusBar = (onPhoto) => `<div class="md-status${onPhoto ? ' on-photo' : ''}" aria-hidden="true"><span>9:41</span><span class="md-island"></span><span class="md-status-r">${ic('wifi', 16)}<svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><rect x="22.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".45"/></svg></span></div>`;
 
@@ -304,7 +303,9 @@
       if (f.sheet) openSheet(phone, f.sheet);
     });
   });
-  document.getElementById('tg-dark').addEventListener('change', (e) => {
+  const darkToggle = document.getElementById('tg-dark');
+  darkToggle.checked = defaultTheme === 'dark';
+  darkToggle.addEventListener('change', (e) => {
     document.documentElement.classList.toggle('dark-mode', e.target.checked);
     document.documentElement.dataset.theme = e.target.checked ? 'dark' : '';
     document.querySelectorAll('.md-phone').forEach((phone) => {

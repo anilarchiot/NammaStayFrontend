@@ -69,10 +69,14 @@ const fail = (e) => toast(e && e.message ? e.message : String(e), true);
 const confirmAsk = (msg) => window.confirm(msg);
 
 /* ---------- theme ---------- */
-const theme = () => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } };
-function applyTheme() { root.dataset.theme = theme(); }
+const theme = () => { try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } };
+function applyTheme() {
+  const t = theme();
+  root.dataset.theme = t;
+  app.dataset.theme = t;
+}
 const themeColor = document.querySelector('meta[name="theme-color"]');
-if (themeColor) themeColor.setAttribute('content', theme() === 'dark' ? '#000000' : '#FBF6E9');
+if (themeColor) themeColor.setAttribute('content', theme() === 'dark' ? '#0A1230' : '#FBF6E9');
 const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon', 20);
 function syncThemeControls(t) {
   app.querySelectorAll('[data-theme-toggle]').forEach((b) => {
@@ -84,8 +88,10 @@ function syncThemeControls(t) {
 function setTheme(t) {
   t = t === 'dark' ? 'dark' : 'light';
   try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* ignore */ }
-  applyTheme(); syncThemeControls(t);
-  if (themeColor) themeColor.setAttribute('content', t === 'dark' ? '#000000' : '#FBF6E9');
+  root.dataset.theme = t;
+  app.dataset.theme = t;
+  syncThemeControls(t);
+  if (themeColor) themeColor.setAttribute('content', t === 'dark' ? '#0A1230' : '#FBF6E9');
 }
 applyTheme();
 
@@ -379,6 +385,10 @@ S.home = async () => {
     body: `${LT('Today', `${fmtDay(s.today)} · ${greet()}${X.name ? ', ' + esc(X.name.split(' ')[0]) : ''}`)}
       <div class="md-sec"><div class="md-hero"><div><div class="md-hero-k">Occupancy tonight</div><div class="md-hero-n">${s.beds_occupied} / ${s.beds_total}</div>
         <div class="md-hero-s">${rupees(s.revenue_today)} collected today${delta === null ? '' : ` · ${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs yesterday`}</div></div>${ring(occ)}</div></div>
+      <div class="md-sec"><div class="md-sec-h"><h2>Quick links</h2></div><div class="md-bubbles">
+        ${[['calendar', 'Calendar', 'calendar'], ['wallet', 'Payments', 'payments'], ['sparkle', 'Housekeeping', 'housekeeping'], ['chart', 'Reports', 'reports'], ['user', 'Guests', 'guests'], ['sliders', 'Settings', 'settings']].map(([icon, label, go]) =>
+          `<button class="md-bubble" data-go="${go}"><i>${ic(icon, 20)}</i><span>${label}</span></button>`).join('')}
+      </div></div>
       <div class="md-sec"><div class="md-bento">
         <button class="md-tile" data-seg-jump="today:0">${ic('checkin')}<span><span class="md-tile-n">${s.checkins_today}</span><br><span class="md-tile-l">Arrivals · ${s.checkins_today - s.checkins_pending} done</span></span></button>
         <button class="md-tile" data-seg-jump="today:1">${ic('checkout')}<span><span class="md-tile-n">${s.checkouts_today}</span><br><span class="md-tile-l">Departures${s.checkouts_late ? ' · ' + s.checkouts_late + ' late' : ''}</span></span></button>
@@ -485,6 +495,7 @@ S.booking = async (id) => {
     bar: `<button class="md-btn ghost" data-do="bkmenu" data-arg="${bk.id}" data-st="${st}" data-bal="${bal}">${ic('dots', 20)}More</button>${st === 'confirmed' ? `<button class="md-btn" data-go="checkin" data-arg="${bk.id}">${ic('checkin', 20)}Check in</button>` : nextAct ? `<button class="md-btn" data-do="act" data-act="${nextAct[0]}" data-arg="${bk.id}">${ic(nextAct[2], 20)}${nextAct[1]}</button>` : `<button class="md-btn" data-do="paysheet" data-arg="${bk.id}" data-bal="${bal}">${ic('wallet', 20)}Payment</button>`}`
   };
 };
+S.detail = S.booking;
 async function bookingAction(id, action, btn) {
   await busy(btn, async () => {
     try { await rpc('booking_action', { p_booking: id, p_action: action, p_force: false }); }
@@ -689,6 +700,16 @@ S.more = async () => {
         ${row(ib('logout'), 'Sign out', '', '').replace('<button class="md-row"', '<button class="md-row" data-more-filter data-do="signout"')}</div>`
   };
 };
+S.appearance = async () => ({
+  title: 'Appearance', tab: 'more',
+  body: `${LT('Appearance', 'App only · the website stays light')}
+    <div class="md-sec"><div class="md-card">
+      ${['light', 'dark'].map((t) => `<button class="md-pay${theme() === t ? ' on' : ''}" data-theme-pick="${t}">
+        <span class="md-ib${t === 'dark' ? '' : ' g'}">${ic(t === 'dark' ? 'shield' : 'sparkle', 20)}</span>
+        <span><b>${t === 'dark' ? 'Dark' : 'Light'}</b><br><span class="md-muted">${t === 'dark' ? 'Easier at night' : 'Default look'}</span></span><i class="md-radio"></i>
+      </button>`).join('')}
+    </div></div>`
+});
 S.help = async () => ({
   title: 'Help & support', body: `${LT('Help & support', 'We reply fast')}<div class="md-sec"><div class="md-group md-card">
     <a class="md-row" href="tel:+918098566636">${ib('phone')}<span class="md-row-m"><span class="md-row-t">Call us</span><span class="md-row-s">+91 80985 66636</span></span></a>
@@ -844,6 +865,20 @@ S.health = async () => {
       toast('Document saved'); closeSheet(); await reload();
     })));
   }
+};
+S.investment = async () => {
+  if (X.role !== 'owner') return { title: 'My business', tab: 'more', body: empty('Owner only', 'Only the property owner can see this page.') };
+  const [s, docs] = await Promise.all([rpc('invest_summary', P()), rpc('legal_docs_list', P())]);
+  const pct = Math.max(0, Math.min(100, Number(s.pct || 0)));
+  const remaining = Number(s.remaining_paise || 0);
+  const docRows = (docs || []).map((d) => row(ib('doc'), esc(d.title || d.doc_type || 'Document'), d.expires_on ? `Expires ${d(d.expires_on)}` : esc(d.doc_type || ''), d.file_path ? pill('Uploaded', 'ok') : pill('No file', 'muted')));
+  return {
+    title: 'My business', tab: 'more',
+    body: `${LT('My business', `${esc(X.prop.name || '')} · money invested and payback`)}
+      <div class="md-sec"><div class="md-hero" style="grid-template-columns:1fr"><div><div class="md-hero-k">Money back from profit</div><div class="md-hero-n">${rupees(s.recovered_paise)}</div><div class="md-hero-s">of ${rupees(s.invested_paise)} invested</div></div>${ring(pct)}</div></div>
+      <div class="md-sec"><div class="md-bento"><div class="md-tile">${ic('target')}<span><span class="md-tile-n">${rupees(remaining)}</span><br><span class="md-tile-l">Still to recover</span></span></div><div class="md-tile">${ic('clock')}<span><span class="md-tile-n">${s.months_left == null ? '—' : s.months_left}</span><br><span class="md-tile-l">Months to break-even</span></span></div></div></div>
+      ${docRows.length ? `<div class="md-sec">${secH('Legal documents')}<div class="md-group md-card">${docRows.join('')}</div></div>` : ''}`
+  };
 };
 S.notifications = async () => {
   const rows = await q(sb.from('notifications').select('id, title, body, booking_id, created_at, read_at').eq('property_id', X.pid).order('created_at', { ascending: false }).limit(50));
@@ -1199,6 +1234,7 @@ S.guest = async (id) => {
     bar: `<button class="md-btn ghost" data-do="editguest" data-arg="${id}">${ic('tool', 20)}Edit profile</button><button class="md-btn" data-do="guestbooking" data-arg="${id}">${ic('plus', 20)}New booking</button>`
   };
 };
+S.guestprofile = S.guest;
 
 function editGuestSheet(id, g) {
   openSheet(`<h3>Edit guest profile</h3><div class="nv-form">
@@ -1304,6 +1340,7 @@ S.ota = async () => {
       <div class="md-sec"><div class="md-group md-card">${beds.filter((b) => (b.feeds || []).length).map((b) => row(ib('link'), esc(`${b.label} · ${b.room}`), (b.feeds || []).map((f) => esc(titleCase(f.channel))).join(', '), (b.feeds || []).some((f) => f.last_status === 'error') ? pill('Error', 'bad') : pill('Synced'))).join('') || empty('No OTA calendars', 'Add calendar links from the website to start syncing.')}</div></div>`
   };
 };
+S.channels = S.ota;
 S.groups = async () => {
   const g = await rpc('groups_list', P());
   return { title: 'Groups', tab: 'more', body: `${LT('Groups', `${g.length} group booking${g.length === 1 ? '' : 's'}`)}${g.length ? `<div class="md-sec"><div class="md-group md-card">${g.map((x) => row(ib('people', 1), esc(x.name), `${x.rooms} rooms · ${x.guests} guests · ${d(x.check_in_at)}–${d(x.check_out_at)}`, x.balance_paise > 0 ? pill(`${rupees(x.balance_paise)} due`, 'warn') : pill('Paid'))).join('')}</div></div>` : empty('No groups', '')}` };
@@ -1355,6 +1392,7 @@ S.pgpay = async () => {
       <div class="md-sec">${(r.rows || []).length ? `<div class="md-group md-card">${r.rows.map((p) => row(ib(p.method === 'cash' ? 'cash' : 'upi', 1), esc(p.name), `${esc(p.code)} · ${esc(p.bed)} · ${dt(p.received_at)}`, `<b>${p.kind === 'refund' ? '−' : ''}${rupees(p.amount_paise)}</b>`)).join('')}</div>` : empty('No payments', '')}</div>`
   };
 };
+S.pgrent = S.pgpay;
 
 /* ---------- check-in (Scan ID → Details → Pay & key) ---------- */
 const CI = { id: null, front: null, back: null };
@@ -1501,34 +1539,85 @@ S.listing = async () => {
   const r = await rpc('bp_settings_get', P()); const p = r.page || {};
   S._bp = r;
   const url = `${SITE_URL}/stay.html?p=${encodeURIComponent(p.slug || '')}`;
+  const verified = r.verified === true || p.verified === true || ['approved', 'verified'].includes(p.verification_status || r.verification_status);
+  const pending = ['pending', 'submitted', 'in_review'].includes(p.verification_status || r.verification_status);
   const photos = (p.photos || []).length;
   const checks = [!!p.headline, !!p.about, photos >= 3, (p.amenities || []).length > 0, !!p.whatsapp, r.rooms > 0];
   const pct = Math.round(100 * checks.filter(Boolean).length / checks.length);
-  const live = r.exists && p.enabled;
+  const live = verified && r.exists && p.enabled;
   const tip = !p.headline ? 'add a short headline' : !p.about ? 'describe your place' : photos < 3 ? 'add at least 3 photos (on the website)' : !(p.amenities || []).length ? 'list your amenities (on the website)' : !p.whatsapp ? 'add a WhatsApp number' : 'add your rooms';
   return {
     title: 'Listing', tab: 'more',
     body: `${LT('Listing', 'Your booking page on TheNammaBookings')}
-      <div class="md-sec"><div class="md-hero" style="grid-template-columns:1fr"><div><div class="md-hero-k">${live ? 'Live' : 'Not live yet'}</div><div class="md-hero-n" style="font-size:var(--fs-h2)">${esc((r.property || {}).name || X.prop.name || '')}</div><div class="md-hero-s">${esc(url.replace(/^https?:\/\//, ''))}</div></div></div></div>
+      <div class="md-sec"><div class="md-hero" style="grid-template-columns:1fr"><div><div class="md-hero-k">${live ? 'Live' : verified ? 'Verified · ready to post live' : pending ? 'Verification pending' : 'Verification required'}</div><div class="md-hero-n" style="font-size:var(--fs-h2)">${esc((r.property || {}).name || X.prop.name || '')}</div><div class="md-hero-s">${verified ? esc(url.replace(/^https?:\/\//, '')) : 'Page address appears after admin verification.'}</div></div></div></div>
       <div class="md-sec"><div class="md-card">${kvs([['Visibility', live ? pill('Public', 's-in') : pill('Off', 'muted')], ['Photos', String(photos)], [`${titleCase(unitWord())}s on sale`, String(r.rooms || 0)], ['Profile complete', `${pct}%`]])}<div class="md-progress"><i style="width:${pct}%"></i></div></div></div>
       ${pct < 100 ? `<div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p style="margin:0"><b>Tip:</b> ${tip} to get more bookings.</p></div></div></div>` : ''}
-      ${r.exists ? `<div class="md-sec"><div class="nv-row-btns"><button class="md-btn ghost sm" data-do="copylink" data-arg="${esc(url)}">Copy link</button><button class="md-btn ghost sm" data-do="openurl" data-arg="${esc(url)}">Open page</button></div></div>` : ''}`,
-    bar: r.role === 'owner' ? `<button class="md-btn block" data-do="editlisting">Edit listing</button>` : ''
+      ${verified && r.exists ? `<div class="md-sec"><div class="nv-row-btns"><button class="md-btn ghost sm" data-do="copylink" data-arg="${esc(url)}">Copy link</button><button class="md-btn ghost sm" data-do="openurl" data-arg="${esc(url)}">Open page</button></div></div>` : ''}`,
+    bar: r.role === 'owner' ? `<button class="md-btn block" data-do="editlisting">Verify &amp; publish</button>` : ''
   };
 };
 function listingSheet() {
-  const p = (S._bp || {}).page || {};
-  openSheet(`<h3>Edit listing</h3><div class="nv-form">
-    <label class="nv-chk"><input type="checkbox" name="enabled"${p.enabled ? ' checked' : ''}> <b>Page is live</b></label>
-    ${fld('Page address', inp('slug', p.slug || '', 'autocapitalize="none"'))}${fld('Headline', inp('headline', p.headline || '', 'maxlength="90"'))}
+  const r = S._bp || {}; const p = r.page || {};
+  const prop = r.property || X.prop || {};
+  const address = [prop.address, prop.city, prop.state, prop.pincode].filter(Boolean).join(', ');
+  const verified = r.verified === true || p.verified === true || ['approved', 'verified'].includes(p.verification_status || r.verification_status);
+  const pending = ['pending', 'submitted', 'in_review'].includes(p.verification_status || r.verification_status);
+  const agreement = p.rental_agreement_path || p.rental_agreement;
+  const photos = Array.isArray(p.photos) ? p.photos : [];
+  openSheet(`<h3>Edit listing</h3><div class="nv-form nv-listing-form">
+    <div class="md-card">${kvs([['Property name', esc(prop.name || (X.prop || {}).name || '')], ['Address', esc(address || 'Address not set in NammaStay')]])}</div>
+    ${fld('Rental agreement', `<input class="nv-in" type="file" name="rental_agreement" accept="application/pdf,image/jpeg,image/png,image/webp"><span class="md-muted">${agreement ? 'Rental agreement already uploaded.' : 'Upload the rental agreement or lease deed.'}</span>`)}
+    ${fld('Property photos', `<input class="nv-in" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple><span class="md-muted">${photos.length ? `${photos.length} photo${photos.length === 1 ? '' : 's'} already uploaded. Add more below.` : 'Upload at least 3 real property photos.'}</span>`)}
+    ${fld('Headline', inp('headline', p.headline || '', 'maxlength="90"'))}
     <label class="nv-f"><span>About</span><textarea class="nv-in" name="about" rows="3">${esc(p.about || '')}</textarea></label>
     ${fld('WhatsApp number', inp('whatsapp', p.whatsapp || '', 'type="tel" inputmode="tel"'))}
-    <span class="md-muted">Photos, amenities and the advance are edited on the website.</span>
-    <button class="md-btn block" data-save>Save</button></div>`, (c) => c.querySelector('[data-save]').addEventListener('click', (e) => busy(e.target, async () => {
-    const v = vals(c);
-    await rpc('bp_settings_save', { p_property: X.pid, p: { ...p, slug: v.slug, enabled: v.enabled, headline: v.headline, about: v.about, whatsapp: v.whatsapp } });
-    toast('Listing saved'); closeSheet(); await reload();
-  })));
+    <div class="nv-banner ${verified ? 'k-in' : pending ? 'k-pending' : 'k-cancel'}">${verified ? 'Verified by the NammaStay admin. You can now post live.' : pending ? 'Upload received. Admin verification is pending.' : 'Upload your agreement and photos for admin verification.'}</div>
+    ${verified ? fld('Page address', inp('slug', p.slug || '', 'autocapitalize="none"')) : '<span class="md-muted">The page address is shared only after admin verification.</span>'}
+    <button class="md-btn block" data-uploadverify${pending || verified ? ' disabled' : ''}>Upload to verify</button>
+    <button class="md-btn ghost block" data-postlive${verified ? '' : ' disabled'}>Post live</button></div>`, (c) => {
+    c.querySelector('[data-uploadverify]').addEventListener('click', (e) => busy(e.target, async () => {
+      const v = vals(c); const agreementFile = c.querySelector('[name=rental_agreement]').files?.[0];
+      const photoFiles = [...(c.querySelector('[name=photos]').files || [])];
+      if (!agreement && !agreementFile) throw new Error('Upload the rental agreement or lease deed.');
+      if (photos.length + photoFiles.length < 3) throw new Error('Add at least 3 property photos.');
+      let agreementPath = agreement || null;
+      const uploadedPhotos = [];
+      if (agreementFile) {
+        if (agreementFile.size > 10 * 1024 * 1024) throw new Error('The agreement file is over 10 MB.');
+        const ext = agreementFile.type === 'application/pdf' ? 'pdf' : agreementFile.type.split('/')[1].replace('jpeg', 'jpg');
+        agreementPath = `${X.pid}/listing/${newId()}.${ext}`;
+        const { error } = await sb.storage.from('owner-docs').upload(agreementPath, agreementFile, { upsert: false, contentType: agreementFile.type });
+        if (error) throw new Error(error.message);
+      }
+      try {
+        for (const file of photoFiles) {
+          if (!/^image\/(?:jpeg|png|webp)$/.test(file.type) || file.size > 8 * 1024 * 1024) throw new Error('Photos must be JPG, PNG or WebP and under 8 MB.');
+          const ext = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+          const path = `${UID}/${newId()}.${ext}`;
+          const { error } = await sb.storage.from('mk-photos').upload(path, file, { contentType: file.type });
+          if (error) throw new Error(error.message);
+          uploadedPhotos.push(path);
+        }
+        const photoUrls = uploadedPhotos.map((path) => sb.storage.from('mk-photos').getPublicUrl(path).data.publicUrl);
+        await rpc('bp_settings_save', { p_property: X.pid, p: {
+          ...p, headline: v.headline, about: v.about, whatsapp: v.whatsapp,
+          rental_agreement_path: agreementPath, photos: [...photos, ...photoUrls],
+          verification_status: 'pending', enabled: false
+        } });
+      } catch (err) {
+        if (agreementPath && agreementPath !== agreement) safe(sb.storage.from('owner-docs').remove([agreementPath]));
+        if (uploadedPhotos.length) safe(sb.storage.from('mk-photos').remove(uploadedPhotos));
+        throw err;
+      }
+      toast('Details uploaded for admin verification'); closeSheet(); await reload();
+    }));
+    c.querySelector('[data-postlive]').addEventListener('click', (e) => busy(e.target, async () => {
+      if (!verified) throw new Error('Admin verification is required before posting live.');
+      const v = vals(c);
+      await rpc('bp_settings_save', { p_property: X.pid, p: { ...p, slug: v.slug, enabled: true } });
+      toast('Listing posted live'); closeSheet(); await reload();
+    }));
+  });
 }
 
 /* ---------- WhatsApp message templates ---------- */
