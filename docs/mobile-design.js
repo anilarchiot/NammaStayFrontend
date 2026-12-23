@@ -40,14 +40,15 @@
     }).join('')}</nav>`;
   }
 
-  function screenHTML(app, id) {
+  function screenHTML(app, id, guest) {
     const s = app.screens[id];
+    const title = typeof s.title === 'function' ? s.title(guest) : s.title;
     const topCls = ['md-top', s.push ? 'is-push' : '', s.clear ? 'is-clear' : ''].filter(Boolean).join(' ');
     const left = s.push ? `<button class="md-icbtn" data-go="${s.back || 'back'}" aria-label="Back">${ic('back')}</button>${s.left || ''}` : (s.left || '');
-    const top = s.full ? '' : `<div class="${topCls}"><div class="md-top-l">${left}</div><div class="md-top-t">${s.title || ''}</div><div class="md-top-r">${s.right || ''}</div></div>`;
+    const top = s.full ? '' : `<div class="${topCls}"><div class="md-top-l">${left}</div><div class="md-top-t">${title || ''}</div><div class="md-top-r">${s.right || ''}</div></div>`;
     const bodyCls = ['md-body', s.push ? 'is-push' : '', s.full ? 'full' : ''].filter(Boolean).join(' ');
     return statusBar(s.clear) + top +
-      `<div class="${bodyCls}">${s.body()}</div>` +
+      `<div class="${bodyCls}">${s.body(guest)}</div>` +
       (s.bar ? `<div class="md-actionbar">${s.bar}</div>` : '') +
       (s.push ? '' : tabBar(app, id)) +
       `<div class="md-sheet-wrap" aria-hidden="true"><button class="md-scrim" data-close aria-label="Close"></button><div class="md-sheet" role="dialog" aria-modal="true"><div class="md-grab"></div><div class="md-sheet-c"></div></div></div>` +
@@ -61,7 +62,7 @@
     if (!app.screens[id]) return;
     if (phone._history.length > 20) phone._history.shift();
     phone.dataset.screen = id;
-    phone.innerHTML = screenHTML(app, id);
+    phone.innerHTML = screenHTML(app, id, phone.dataset.guest);
     const body = phone.querySelector('.md-body');
     const top = phone.querySelector('.md-top');
     if (body && top) body.addEventListener('scroll', () => top.classList.toggle('is-solid', body.scrollTop > 34), { passive: true });
@@ -93,6 +94,82 @@
     phone.querySelectorAll(`[data-panel^="${grp}:"]`).forEach((p) => { p.hidden = p.dataset.panel !== `${grp}:${i}`; });
   }
 
+  function calendarTarget(e) {
+    return document.elementsFromPoint(e.clientX, e.clientY)
+      .find((el) => el.classList?.contains('md-cal-cell'));
+  }
+
+  function clearCalendarTarget(phone) {
+    phone.querySelectorAll('.md-cal-cell.is-selected,.md-cal-cell.is-bad')
+      .forEach((cell) => cell.classList.remove('is-selected', 'is-bad'));
+  }
+
+  function startCalendarDrag(e, phone, bar) {
+    if (phone._calDrag) return;
+    const start = Number(bar.dataset.start);
+    const end = Number(bar.dataset.end);
+    const drag = {
+      bar,
+      pointerId: e.pointerId,
+      resize: Boolean(e.target.closest('[data-cal-resize]')),
+      moved: false,
+      start,
+      end,
+      span: end - start
+    };
+    drag.moveHandler = (event) => moveCalendarDrag(event, phone);
+    drag.upHandler = (event) => finishCalendarDrag(event, phone);
+    drag.cancelHandler = (event) => finishCalendarDrag(event, phone);
+    phone._calDrag = drag;
+    bar.setPointerCapture(e.pointerId);
+    bar.addEventListener('pointermove', drag.moveHandler);
+    bar.addEventListener('pointerup', drag.upHandler);
+    bar.addEventListener('pointercancel', drag.cancelHandler);
+  }
+
+  function moveCalendarDrag(e, phone) {
+    const drag = phone._calDrag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const target = calendarTarget(e);
+    if (!target) return;
+    drag.moved = true;
+    drag.bar.classList.add('md-cal-dragging');
+    clearCalendarTarget(phone);
+    target.classList.add('is-selected');
+
+    const day = Number(target.dataset.day);
+    if (drag.resize) {
+      const nextEnd = Math.min(7, Math.max(drag.start + 1, day + 1));
+      drag.bar.dataset.end = String(nextEnd);
+      drag.bar.style.gridColumn = `${drag.start + 2}/${nextEnd + 2}`;
+      return;
+    }
+
+    const nextStart = Math.min(7 - drag.span, day);
+    const nextEnd = nextStart + drag.span;
+    drag.bar.dataset.start = String(nextStart);
+    drag.bar.dataset.end = String(nextEnd);
+    drag.bar.dataset.bed = target.dataset.bed;
+    drag.bar.style.gridRow = target.dataset.row;
+    drag.bar.style.gridColumn = `${nextStart + 2}/${nextEnd + 2}`;
+  }
+
+  function finishCalendarDrag(e, phone) {
+    const drag = phone._calDrag;
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    drag.bar.classList.remove('md-cal-dragging');
+    clearCalendarTarget(phone);
+    drag.bar.removeEventListener('pointermove', drag.moveHandler);
+    drag.bar.removeEventListener('pointerup', drag.upHandler);
+    drag.bar.removeEventListener('pointercancel', drag.cancelHandler);
+    if (drag.bar.hasPointerCapture(e.pointerId)) drag.bar.releasePointerCapture(e.pointerId);
+    phone._calDrag = null;
+    if (drag.moved) {
+      phone._calSuppressClick = true;
+      setTimeout(() => { phone._calSuppressClick = false; }, 0);
+    }
+  }
+
   function makePhone(appId, screen, sheet, theme) {
     const phone = document.createElement('div');
     phone.className = 'md-phone';
@@ -109,6 +186,16 @@
     if (!phone) return;
     const t = e.target;
     let el;
+
+    if ((el = t.closest('[data-cal-bar]')) && phone._calSuppressClick) {
+      phone._calSuppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if ((el = t.closest('[data-cal-bar]')) && el.dataset.guest) {
+      phone.dataset.guest = el.dataset.guest;
+    }
 
     if ((el = t.closest('[data-lang]'))) {
       e.preventDefault(); e.stopPropagation();
@@ -150,6 +237,13 @@
       render(phone, el.dataset.go);
       return;
     }
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    const phone = e.target.closest('.md-phone');
+    const bar = e.target.closest('[data-cal-bar]');
+    if (!phone || !bar) return;
+    startCalendarDrag(e, phone, bar);
   });
 
   document.addEventListener('keydown', (e) => {

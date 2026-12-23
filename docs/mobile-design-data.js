@@ -79,6 +79,7 @@ const G = {
 const photo = (g, inner = '', cls = '', style = '') => `<div class="md-photo ${cls}" style="--g:${g};${style}">${inner}</div>`;
 const field = (k, v) => `<div class="md-field"><span>${k}</span>${v ? `<b>${v}</b>` : '<i class="md-skel"></i>'}</div>`;
 const kv = (k, v, cls = '') => `<div class="md-kv ${cls}"><span>${k}</span><b>${v}</b></div>`;
+const quickLink = (i, t, go) => `<button class="md-bubble" data-go="${go}"><i>${ic(i, 22)}</i><span>${t}</span></button>`;
 
 const APPS = {};
 const localePill = () => {
@@ -168,6 +169,14 @@ APPS.owner = {
       right: `<button class="md-icbtn" aria-label="Notifications, 3 new">${ic('bell')}<span class="md-dot"></span></button>`,
       body: () => `${LT('Today', 'Thu 15 Oct · Good morning, Anil')}
         <div class="md-sec"><div class="md-hero"><div><div class="md-hero-k">Occupancy tonight</div><div class="md-hero-n">41 / 50</div><div class="md-hero-s">₹38,400 expected · ▲ 6% vs last Thu</div></div>${ring(82)}</div></div>
+        <div class="md-sec"><div class="md-sec-h"><h2>Quick links</h2></div><div class="md-bubbles">
+          ${quickLink('calendar', 'Calendar', 'calendar')}
+          ${quickLink('wallet', 'Payments', 'payments')}
+          ${quickLink('sparkle', 'Housekeeping', 'housekeeping')}
+          ${quickLink('chart', 'Reports', 'reports')}
+          ${quickLink('user', 'Guests', 'guests')}
+          ${quickLink('sliders', 'Settings', 'settings')}
+        </div></div>
         <div class="md-sec"><div class="md-bento">
           <button class="md-tile" data-seg-jump="today:0">${ic('checkin')}<span><span class="md-tile-n">6</span><br><span class="md-tile-l">Arrivals · 2 done</span></span></button>
           <button class="md-tile" data-seg-jump="today:1">${ic('checkout')}<span><span class="md-tile-n">4</span><br><span class="md-tile-l">Departures</span></span></button>
@@ -207,18 +216,24 @@ APPS.owner = {
           ${row(av('TO', 250), 'Tom O’Neill', 'NS-1049 · Private 1 · Airbnb', `<b>₹5,100</b>${pill('Paid', 'pay-paid')}`, 'detail')}</div>
           <p class="md-muted" style="padding:0 var(--s4)">Tip: swipe a row right to check in, left to take a payment. The same actions are on the booking screen.</p>`)}
         ${panel('bk', 1, `<div class="md-wk"><span></span><span>14</span><span class="today">15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span>
-          ${[['A1', [['st-occ', 1, 3, 'Arjun'], ['st-arr', 4, 7, 'Lucas']]], ['A2', [['st-occ', 1, 4, 'Malik'], ['st-free', 5, 8, 'free']]], ['B1', [['st-arr', 2, 6, 'Elena']]], ['B4', [['st-occ', 1, 3, 'Sofia'], ['st-cln', 3, 4, '']]], ['C1', [['st-occ', 1, 5, 'Vikram']]], ['P2', [['st-arr', 2, 5, 'Kenji'], ['st-blk', 6, 8, '']]]]
-            .map(([b, bars], r) => `<b style="grid-row:${r + 2}">${b}</b>${bars.map(([c, s, e, n]) => `<div class="md-bar ${c}" style="grid-row:${r + 2};grid-column:${s + 1}/${e + 1}">${n}</div>`).join('')}`).join('')}</div>
-          <p class="md-muted" style="padding:var(--s3) var(--s4)">Drag a bar to move a stay; long-press an empty cell to book.</p>`)}`
+          ${[['A1', [['st-occ', 1, 3, 'Arjun', 'Arjun Mehta'], ['st-arr', 4, 7, 'Lucas', 'Lucas Brandt']]], ['A2', [['st-occ', 1, 4, 'Malik', 'Malik Diallo'], ['st-free', 5, 8, 'free']]], ['B1', [['st-arr', 2, 6, 'Elena', 'Elena Rossi']]], ['B4', [['st-occ', 1, 3, 'Sofia', 'Sofia Lind'], ['st-cln', 3, 4, '']]], ['C1', [['st-occ', 1, 5, 'Vikram', 'Vikram Rao']]], ['P2', [['st-arr', 2, 5, 'Kenji', 'Kenji Mori'], ['st-blk', 6, 8, '']]]]
+            .map(([b, bars], r) => `<b style="grid-row:${r + 2}">${b}</b>${Array.from({ length: 7 }, (_, day) =>
+              `<span class="md-cal-cell" data-bed="${b}" data-row="${r + 2}" data-day="${day}" style="grid-row:${r + 2};grid-column:${day + 2}"></span>`).join('')}${bars.map(([c, s, e, n, guest]) =>
+              `<div class="md-bar ${c}" data-cal-bar ${guest ? `data-go="detail" data-guest="${guest}"` : ''} data-bed="${b}" data-start="${s - 1}" data-end="${e - 1}" style="grid-row:${r + 2};grid-column:${s + 1}/${e + 1}">${n}${guest ? '<span class="md-cal-resize" data-cal-resize aria-label="Drag to extend stay"></span>' : ''}</div>`).join('')}`).join('')}</div>
+          <p class="md-muted" style="padding:var(--s3) var(--s4)">Drag a stay to another bed or date. Drag the right edge to extend it. Tap a stay to open the guest.</p>`)}`
     },
     detail: {
-      title: 'NS-1042', push: true, back: 'bookings', tab: 'bookings',
+      title: (guest) => guest || 'NS-1042', push: true, back: 'bookings', tab: 'bookings',
       right: `<button class="md-icbtn" aria-label="Call guest">${ic('phone', 20)}</button><button class="md-icbtn" aria-label="Share on WhatsApp">${ic('share', 20)}</button>`,
-      body: () => `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)"><span class="nv-avbtn">${av('ER', 150, 'lg')}<i>${ic('plus', 14)}</i></span><div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">Elena Rossi</h2><div class="md-muted">Italy · +39 347 •••• 12 · 2 guests</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Confirmed', 's-confirmed')}${pill('₹1,800 due', 'pay-part')}${pill('Repeat guest', 'info')}</div></div></div>
+      body: (guest) => {
+        const name = guest || 'Elena Rossi';
+        const initials = name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+        return `<div class="md-sec" style="display:flex;gap:var(--s3);align-items:center;margin-top:var(--s2)"><span class="nv-avbtn">${av(initials, 150, 'lg')}<i>${ic('plus', 14)}</i></span><div><h2 style="font-family:var(--font-head);font-size:var(--fs-h2);font-weight:var(--fw-heading)">${name}</h2><div class="md-muted">Guest · booking details · 2 guests</div><div style="margin-top:6px;display:flex;gap:6px">${pill('Confirmed', 's-confirmed')}${pill('₹1,800 due', 'pay-part')}${pill('Repeat guest', 'info')}</div></div></div>
         <div class="md-sec"><div class="md-steps"><div class="md-step done k-pending"><i>${ic('check', 14)}</i>Booked</div><div class="md-step done k-part"><i>${ic('check', 14)}</i>Part-paid</div><div class="md-step now k-in"><i></i>Check-in</div><div class="md-step k-out"><i></i>Check-out</div></div></div>
         <div class="md-sec"><div class="md-card">${kv('Stay', 'Thu 15 → Sun 18 Oct · 3 nights')}${kv('Bed', 'Lower B1 · Female dorm')}${kv('Source', 'Direct · WhatsApp')}${kv('ID', 'Passport · Form C needed')}</div></div>
         <div class="md-sec">${secH('Payment', 'History')}<div class="md-card">${kv('Total', '₹2,400')}${kv('Paid · UPI 15 Oct', '₹1,200')}<div class="md-progress" style="margin:var(--s2) 0"><i style="width:50%"></i></div>${kv('Balance', '₹1,200', 'total')}</div></div>
-        <div class="md-sec">${secH('Notes')}<div class="md-card md-muted">Arriving by airport bus; asked for a locker and late breakfast.</div></div>`,
+        <div class="md-sec">${secH('Notes')}<div class="md-card md-muted">Arriving by airport bus; asked for a locker and late breakfast.</div></div>`;
+      },
       bar: `<button class="md-btn ghost" data-sheet="pay">${ic('wallet', 20)}Payment</button><button class="md-btn" data-go="checkin">${ic('checkin', 20)}Check in</button>`
     },
     checkin: {

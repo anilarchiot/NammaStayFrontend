@@ -1,6 +1,6 @@
 /* Full-screen fit of the prototype phone (docs/mobile-design.css). Same markup and styles on Android and iOS. */
 html,body.md-app-body{margin:0;height:100%;background:#000000;overscroll-behavior:none;-webkit-text-size-adjust:100%;color-scheme:dark}
-[data-theme="dark"] html,[data-theme="dark"] body.md-app-body,html[data-theme="dark"] body.md-app-body{background:#07090D}
+[data-theme="dark"] html,[data-theme="dark"] body.md-app-body,html[data-theme="dark"] body.md-app-body{background:#000000}
 [data-theme="dark"] .md-app,html[data-theme="dark"] .md-app{--m-bg:#000000 !important;background:#000000 !important}
 [data-theme="dark"] .md-app .md-body,html[data-theme="dark"] .md-app .md-body,
 [data-theme="dark"] .md-app .md-status,html[data-theme="dark"] .md-app .md-status{background:#000000 !important}
