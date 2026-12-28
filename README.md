@@ -92,15 +92,18 @@ offline booking/calendar status behavior are completed. Do not treat the current
 backup of guest or property records.
 
 ## Android and iOS apps
-The Android and iOS projects package the existing responsive NammaStay app with Capacitor. They use the same
-Supabase project and online behavior as the website; these projects do not add offline business-data storage or
-offline booking/calendar updates.
+The Android and iOS projects package the mobile screen gallery from `docs/mobile-design.html`, including the
+Owner & Staff, Guest Marketplace, Marketing & Login, and Platform Admin flows. These gallery screens are a UI
+prototype with sample content. The connected mobile app remains available at `app.html`; both use the same
+Capacitor package and website assets.
 
 ```bash
 npm install
 npm run mobile:android
 # or, with an Android device/emulator selected:
 npm run mobile:run:android
+# build a debug APK:
+npm run mobile:apk
 ```
 
 The Android project is in `mobile/android/`. Run these commands on a computer with Android Studio and its SDK installed.
@@ -115,6 +118,8 @@ Run iOS commands on macOS with Xcode and CocoaPods installed:
 npm run mobile:ios
 # or, with an iPhone simulator/device selected:
 npm run mobile:run:ios
+# create a signed release IPA:
+npm run mobile:ipa
 ```
 
 The iOS project is in `mobile/ios/App/App.xcworkspace` (run `pod install` in `mobile/ios/App` first). Xcode can run the app in an iPhone simulator or on a device;

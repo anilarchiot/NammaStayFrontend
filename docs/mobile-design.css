@@ -270,9 +270,9 @@ html.dark-mode .md-phone[data-theme="light"] .md-status{
   color:#EEF1F8;
 }
 .md-bento{display:grid;grid-template-columns:var(--golden-major-fr) var(--golden-minor-fr);gap:var(--s2)}
-.md-bubbles{display:flex;gap:var(--s3);overflow-x:auto;padding:2px 0 var(--s2);scrollbar-width:none}
+.md-bubbles{display:flex;gap:var(--s3);overflow-x:auto;overflow-y:hidden;padding:2px 0 var(--s2);scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
 .md-bubbles::-webkit-scrollbar{display:none}
-.md-bubble{display:grid;justify-items:center;gap:6px;flex:0 0 72px;padding:0;border:0;background:transparent;color:var(--m-text);font-size:var(--fs-label);font-weight:var(--fw-strong);line-height:1.15;text-align:center;cursor:pointer}
+.md-bubble{display:grid;justify-items:center;gap:6px;flex:0 0 72px;padding:0;border:0;background:transparent;color:var(--m-text);font-size:var(--fs-label);font-weight:var(--fw-strong);line-height:1.15;text-align:center;cursor:pointer;scroll-snap-align:start}
 .md-bubble i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--m-soft);color:var(--m-accent-text);border:1px solid var(--m-line);transition:transform .12s ease,background-color .2s}
 .md-bubble span{max-width:72px}
 .md-bubble:active i{transform:scale(.94)}

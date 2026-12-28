@@ -231,7 +231,7 @@ let touched = false;
 app.addEventListener('input', () => { touched = true; }, true);
 let swipe = null;
 let suppressSwipeClick = false;
-const swipeAllowed = (target) => !target.closest('input,textarea,select,[contenteditable="true"],.md-sheet-wrap.open,.md-cal-scroll,.md-hscroll,.md-chips,.md-seg,[data-cal-booking],[data-cal-cell],[data-cal-resize]');
+const swipeAllowed = (target) => !target.closest('input,textarea,select,[contenteditable="true"],.md-sheet-wrap.open,.md-cal-scroll,.md-hscroll,.md-bubbles,.md-chips,.md-seg,[data-cal-booking],[data-cal-cell],[data-cal-resize]');
 app.addEventListener('touchstart', (e) => {
   if (e.touches.length !== 1 || !swipeAllowed(e.target)) { swipe = null; return; }
   const t = e.touches[0];
@@ -311,11 +311,19 @@ function goBack() {
   if (stack.length > 1) {
     if (history.state && history.state.nv) history.back();
     else back();
-  }
+  } else swipeTab(-1);
+}
+function swipeTab(direction) {
+  const current = stack[stack.length - 1];
+  const tab = current && (TAB_IDS.includes(current.id) ? current.id : (S[current.id] || {}).tab);
+  const index = TAB_IDS.indexOf(tab);
+  if (index < 0) return;
+  const next = TAB_IDS[index + direction];
+  if (next) go(next);
 }
 function forwardRoute() {
   const t = forwardStack.pop();
-  if (!t) return;
+  if (!t) { swipeTab(1); return; }
   stack.push(t);
   history.pushState({ nv: 1 }, '');
   render(t.id, t.arg);
@@ -346,6 +354,94 @@ const header = () => ({
   right: `<button class="md-icbtn" data-theme-toggle aria-label="${theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">${themeIcon()}</button><button class="md-icbtn" data-go="notifications" aria-label="Notifications">${ic('bell')}<span class="md-dot" id="nv-dot" hidden></span></button>`
 });
 let ac, lastUnread = null, bellTimer;
+let reminderSyncing = false;
+let reminderActionHooked = false;
+let notificationBridgePromise;
+const STAY_REMINDER_DAYS = 30;
+const STAY_REMINDER_LIMIT = 60;
+const stayReminderBridge = () => notificationBridgePromise ||= import('./local-notifications.js').catch(() => null);
+
+async function loadStayReminders() {
+  if (!X.pid || X.pg) return [];
+  const now = Date.now();
+  const from = new Date(now).toISOString();
+  const until = new Date(now + STAY_REMINDER_DAYS * 86400000).toISOString();
+  const [arrivals, departures] = await Promise.all([
+    q(sb.from('bookings').select('id, code, status, check_in_at, check_out_at, guest_id')
+      .eq('property_id', X.pid).in('status', ['pending', 'confirmed']).gte('check_in_at', from).lte('check_in_at', until)
+      .order('check_in_at', { ascending: true }).limit(100)),
+    q(sb.from('bookings').select('id, code, status, check_in_at, check_out_at, guest_id')
+      .eq('property_id', X.pid).in('status', ['confirmed', 'checked_in']).gte('check_out_at', from).lte('check_out_at', until)
+      .order('check_out_at', { ascending: true }).limit(100))
+  ]);
+  const bookings = [
+    ...(arrivals || []).map((b) => ({ ...b, kind: 'checkin', eventAt: b.check_in_at })),
+    ...(departures || []).map((b) => ({ ...b, kind: 'checkout', eventAt: b.check_out_at }))
+  ];
+  const guestIds = [...new Set(bookings.map((b) => b.guest_id).filter(Boolean))];
+  const guests = guestIds.length ? await q(sb.from('guests').select('id, full_name').in('id', guestIds)) : [];
+  const names = new Map((guests || []).map((g) => [g.id, g.full_name]));
+  return bookings.map((b) => ({
+    ...b,
+    guestName: names.get(b.guest_id) || 'Guest',
+    fireAt: new Date(new Date(b.eventAt).getTime() - 60 * 60 * 1000)
+  })).filter((b) => Number.isFinite(b.fireAt.getTime()) && new Date(b.eventAt).getTime() > now)
+    .sort((a, b) => a.fireAt - b.fireAt);
+}
+
+function stayReminderId(reminder) {
+  const key = `${X.pid}:${reminder.kind}:${reminder.id}`;
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
+  return (hash & 0x7fffffff) || 1;
+}
+
+async function syncStayReminders(reminders) {
+  if (reminderSyncing || DEMO || !X.pid || X.pg) return;
+  reminderSyncing = true;
+  try {
+    const bridge = await stayReminderBridge();
+    if (!bridge || !bridge.Capacitor.isNativePlatform()) return;
+    const permission = await bridge.LocalNotifications.checkPermissions();
+    const granted = permission.display === 'granted' ? permission
+      : ['prompt', 'prompt-with-rationale'].includes(permission.display)
+        ? await bridge.LocalNotifications.requestPermissions() : permission;
+    if (granted.display !== 'granted') return;
+
+    if (!reminderActionHooked) {
+      await bridge.LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+        const bookingId = event.notification?.extra?.bookingId;
+        if (bookingId) go('booking', bookingId);
+      });
+      reminderActionHooked = true;
+    }
+
+    const upcoming = (reminders || await loadStayReminders()).filter((r) => r.fireAt.getTime() > Date.now()).slice(0, STAY_REMINDER_LIMIT);
+    const key = `ns.stay-reminders.${X.pid}`;
+    let previous = [];
+    try { previous = JSON.parse(localStorage.getItem(key) || '[]'); } catch { /* ignore invalid local state */ }
+    if (previous.length) await bridge.LocalNotifications.cancel({ notifications: previous.map((id) => ({ id })) });
+    const notifications = upcoming.map((r) => ({
+      id: stayReminderId(r),
+      title: r.kind === 'checkin' ? 'Check-in in 1 hour' : 'Check-out in 1 hour',
+      body: `${r.guestName} · ${r.code} · ${fmtDayTime(r.eventAt)}`,
+      schedule: { at: r.fireAt },
+      extra: { bookingId: r.id, reminderKind: r.kind }
+    }));
+    if (notifications.length) await bridge.LocalNotifications.schedule({ notifications });
+    localStorage.setItem(key, JSON.stringify(notifications.map((n) => n.id)));
+  } catch (e) {
+    console.warn('Could not refresh stay reminders', e);
+  } finally {
+    reminderSyncing = false;
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') void syncStayReminders();
+});
+window.addEventListener('focus', () => { void syncStayReminders(); });
+
 function chime() {
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
@@ -373,6 +469,7 @@ S.home = async () => {
   if (X.pg) return pgHome();
   const [s, hk, fc, sp] = await Promise.all([rpc('dashboard_summary', P()), safe(rpc('hk_counts', P())), safe(rpc('formc_due_count', P())), safe(rpc('setup_progress', P()))]);
   setTimeout(bellDot, 0);
+  setTimeout(() => { void syncStayReminders(); }, 0);
   const occ = s.beds_total ? Math.round(100 * s.beds_occupied / s.beds_total) : 0;
   const delta = s.revenue_yesterday ? Math.round(100 * (s.revenue_today - s.revenue_yesterday) / s.revenue_yesterday) : null;
   const toClean = hk ? (hk.dirty || 0) + (hk.cleaning || 0) : null;
@@ -882,9 +979,15 @@ S.investment = async () => {
 };
 S.notifications = async () => {
   const rows = await q(sb.from('notifications').select('id, title, body, booking_id, created_at, read_at').eq('property_id', X.pid).order('created_at', { ascending: false }).limit(50));
+  const reminders = await safe(loadStayReminders()) || [];
+  setTimeout(() => { void syncStayReminders(reminders); }, 0);
   const unread = rows.some((r) => !r.read_at);
   if (unread) safe(rpc('mark_notifications_read', P()));
-  return { title: 'Notifications', tab: 'more', body: `${LT('Notifications', unread ? 'New alerts below' : 'You’re all caught up')}${rows.length ? `<div class="md-sec"><div class="md-group md-card">${rows.map((n) => row(ib('bell', !n.read_at), esc(n.title), `${esc(n.body || '')} · ${dt(n.created_at)}`, n.read_at ? '' : pill('New', 'info'), n.booking_id ? '' : '').replace('<button class="md-row"', n.booking_id ? `<button class="md-row" data-go="booking" data-arg="${n.booking_id}"` : '<button class="md-row"')).join('')}</div></div>` : empty('No notifications', 'Booking and payment alerts appear here.')}` };
+  const reminderRows = reminders.map((r) => row(ib(r.kind === 'checkin' ? 'checkin' : 'checkout', 1), esc(r.guestName), `${r.fireAt.getTime() <= Date.now() ? 'Reminder due' : `${r.kind === 'checkin' ? 'Check-in' : 'Check-out'} in 1 hour`} · ${esc(r.code)} · ${dt(r.eventAt)}`, pill(r.kind === 'checkin' ? 'Arrival' : 'Departure', r.kind === 'checkin' ? 'info' : 'warn'))
+    .replace('<button class="md-row"', `<button class="md-row" data-go="booking" data-arg="${r.id}"`)).join('');
+  return { title: 'Notifications', tab: 'more', body: `${LT('Notifications', unread ? 'New alerts below' : 'You’re all caught up')}
+    <div class="md-sec">${secH('Stay reminders', reminders.length ? String(reminders.length) : '')}${reminderRows ? `<div class="md-group md-card">${reminderRows}</div>` : '<div class="md-card nv-empty"><b>No upcoming stay reminders</b><span>Confirmed arrivals and departures appear here.</span></div>'}</div>
+    ${rows.length ? `<div class="md-sec">${secH('Recent notifications')}<div class="md-group md-card">${rows.map((n) => row(ib('bell', !n.read_at), esc(n.title), `${esc(n.body || '')} · ${dt(n.created_at)}`, n.read_at ? '' : pill('New', 'info'), n.booking_id ? '' : '').replace('<button class="md-row"', n.booking_id ? `<button class="md-row" data-go="booking" data-arg="${n.booking_id}"` : '<button class="md-row"')).join('')}</div></div>` : empty('No notifications', 'Booking and payment alerts appear here.')}` };
 };
 
 /* ---------- calendar ---------- */

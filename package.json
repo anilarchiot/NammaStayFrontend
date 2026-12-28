@@ -27,6 +27,8 @@
     "mobile:ios": "npm run mobile:sync && cd mobile && cap open ios",
     "mobile:run:android": "npm run mobile:sync && cd mobile && cap run android",
     "mobile:run:ios": "npm run mobile:sync && cd mobile && cap run ios",
+    "mobile:apk": "npm run mobile:sync && cd mobile/android && ./gradlew assembleDebug",
+    "mobile:ipa": "npm run mobile:sync && cd mobile && cap build ios --configuration Release",
     "build": "node scripts/validate-production.cjs && node scripts/build-live.cjs",
     "validate:production": "node scripts/validate-production.cjs",
     "test:desktop": "node --test desktop/*.test.cjs",
@@ -85,6 +87,7 @@
     "@capacitor/cli": "^7.4.3",
     "electron": "^45.0.0",
     "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2",
     "html-minifier-terser": "^7.2.0",
     "javascript-obfuscator": "^5.9.0",
     "terser": "^5.51.2",
@@ -94,6 +97,7 @@
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
     "@capacitor/ios": "^7.4.3",
+    "@capacitor/local-notifications": "^7.0.7",
     "sql.js": "^1.15.1"
   }
 }

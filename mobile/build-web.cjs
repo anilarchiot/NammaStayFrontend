@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const esbuild = require('esbuild');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(__dirname, 'www');
@@ -17,6 +18,13 @@ for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
 
 copyDirectory(path.join(root, 'assets'), path.join(output, 'assets'));
 
+const prototypeFiles = ['mobile-design.html', 'mobile-design.css', 'mobile-design.js', 'mobile-design-data.js'];
+const prototypeOut = path.join(output, 'docs');
+fs.mkdirSync(prototypeOut, { recursive: true });
+for (const file of prototypeFiles) {
+  fs.copyFileSync(path.join(root, 'docs', file), path.join(prototypeOut, file));
+}
+
 // Native app shell: the docs/mobile-design prototype (Owner & staff) rendered full screen.
 // It is the launch screen on every platform, so Android and iOS share one design.
 const shellOut = path.join(output, 'assets', 'mobile');
@@ -26,6 +34,14 @@ for (const [from, to] of [
   [path.join(__dirname, 'shell', 'app-shell.css'), 'app-shell.css'],
   [path.join(__dirname, 'shell', 'native.js'), 'native.js']
 ]) fs.copyFileSync(from, path.join(shellOut, to));
+esbuild.buildSync({
+  entryPoints: [path.join(__dirname, 'shell', 'local-notifications.js')],
+  outfile: path.join(shellOut, 'local-notifications.js'),
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2020',
+});
 // The Play Store launcher icon, shown on the welcome screen.
 const launcher = path.join(__dirname, 'android', 'app', 'src', 'main', 'res', 'mipmap-xxxhdpi', 'ic_launcher.png');
 if (fs.existsSync(launcher)) fs.copyFileSync(launcher, path.join(shellOut, 'app-icon.png'));
@@ -33,7 +49,7 @@ if (fs.existsSync(launcher)) fs.copyFileSync(launcher, path.join(shellOut, 'app-
 const design = fs.readFileSync(path.join(root, 'docs', 'mobile-design-data.js'), 'utf8');
 fs.writeFileSync(path.join(shellOut, 'ui.js'), design.slice(0, design.indexOf('const APPS')));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'app.html'));
-fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'index.html'));
+fs.copyFileSync(path.join(__dirname, 'shell', 'index.html'), path.join(output, 'index.html'));
 
 // Guest marketplace (find/stays/book): guests who open the app land here. Skip the homepage screenshot gallery,
 // the internal review tool and deploy files to keep the APK small.

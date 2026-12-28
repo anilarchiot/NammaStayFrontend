@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - 'mobile/**'
+      - 'docs/mobile-design*'
       - 'marketplace/**'
       - 'assets/**'
       - '*.html'
