@@ -175,6 +175,7 @@ html.dark-mode .md-phone[data-theme="light"] .md-status{
 .md-icbtn:hover{background:var(--m-chip)}
 .is-clear .md-icbtn{background:rgba(10,18,48,.42);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .md-dot{position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:#E25B45;box-shadow:0 0 0 2px var(--m-bg)}
+.md-app .nv-notification-count:not([hidden]){display:grid;place-items:center;top:2px;right:1px;min-width:19px;height:19px;padding:0 4px;border:2px solid var(--m-bg);border-radius:12px;color:#fff;font-family:var(--font-head);font-size:var(--fs-kicker);font-weight:var(--fw-heading);line-height:1;font-variant-numeric:tabular-nums}
 .md-switch{display:inline-flex;align-items:center;gap:6px;min-width:0;height:40px;padding:0 var(--s3) 0 var(--s1);border:1px solid var(--m-line);border-radius:20px;background:var(--m-surface);font-size:var(--fs-label);font-weight:var(--fw-strong);cursor:pointer}
 .md-switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md-switch i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--m-hero);color:#FBF3DE;font-style:normal;font-family:var(--font-head);font-size:var(--fs-kicker);font-weight:var(--fw-heading)}

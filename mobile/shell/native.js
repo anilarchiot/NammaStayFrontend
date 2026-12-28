@@ -352,7 +352,7 @@ async function busy(btn, fn) {
 /* ================= HOME ================= */
 const header = () => ({
   left: `<button class="md-switch" data-sheet="property" aria-label="Switch property"><i translate="no">${ini(X.prop.name)}</i><span>${esc(X.prop.name || 'Property')}</span>${ic('down', 16)}</button>`,
-  right: `<button class="md-icbtn" data-theme-toggle aria-label="${theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">${themeIcon()}</button><button class="md-icbtn" data-go="notifications" aria-label="Notifications">${ic('bell')}<span class="md-dot" id="nv-dot" hidden></span></button>`
+  right: `<button class="md-icbtn" data-theme-toggle aria-label="${theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}">${themeIcon()}</button><button class="md-icbtn" data-go="notifications" aria-label="Notifications">${ic('bell')}<span class="md-dot nv-notification-count" id="nv-dot" aria-hidden="true" hidden></span></button>`
 });
 let ac, lastUnread = null, bellTimer;
 let reminderSyncing = false;
@@ -459,6 +459,10 @@ async function bellDot() {
   const r = await safe(q(sb.from('notifications').select('id', { count: 'exact', head: true }).eq('property_id', X.pid).is('read_at', null), { withCount: true }));
   const n = r ? r.count || 0 : 0;
   const dot = document.getElementById('nv-dot'); if (dot) dot.hidden = !(n > 0);
+  if (dot) {
+    dot.textContent = n > 99 ? '99+' : String(n);
+    dot.closest('button')?.setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications');
+  }
   if (lastUnread !== null && n > lastUnread) chime();
   lastUnread = n;
   if (!bellTimer) bellTimer = setInterval(bellDot, 20000);
@@ -777,7 +781,7 @@ function wireMore(root) {
 S.more = async () => {
   const it = (icon, t, go, hot) => `<button class="${hot ? 'hot' : ''}" data-go="${go}"><i>${ic(icon)}</i>${t}</button>`;
   const front = [it('calendar', 'Calendar', 'calendar', 1), it('wallet', 'Payments', X.pg ? 'pgpay' : 'payments', 1), !X.pg && it('sparkle', 'House-keeping', 'housekeeping'), !X.pg && it('doc', 'Form C', 'formc'), X.resort && it('people', 'Groups', 'groups'), it('user', 'Guests', 'guests'), X.resort && it('star', 'Events', 'events'), X.resort && it('checkin', 'Day visitors', 'dayvisits'), !X.pg && it('scan', 'Self check-in', 'selfcheckins'), X.pg && it('people', 'Tenants', 'tenants')].filter(Boolean);
-  const money = [it('chart', 'Reports', 'reports', 1), isMgr() && it('pulse', 'Business health', 'health'), X.role === 'owner' && it('trend', 'My business', 'investment'), it('trend', 'Revenue', 'reports'), it('receipt', 'Expenses', 'expenses'), X.pg && it('pg', 'PG rent', 'pgpay')].filter(Boolean);
+  const money = [it('chart', 'Reports', 'reports', 1), isMgr() && it('pulse', 'Business health', 'health'), X.role === 'owner' && it('trend', 'My business', 'investment'), it('cash', 'Revenue', 'reports'), it('receipt', 'Expenses', 'expenses'), X.pg && it('pg', 'PG rent', 'pgpay')].filter(Boolean);
   const channels = [it('link', 'Channel manager', 'ota'), it('globe', 'OTAs', 'ota'), isMgr() && !X.pg && it('map', 'Listing', 'listing'), it('chat', 'WhatsApp', 'whatsapp')].filter(Boolean);
   const setup = [it('bed', 'Rooms &amp; beds', 'roomsetup'), it('building', 'Branches', 'branches'), isMgr() && it('users', 'Team', 'team'), isMgr() && it('sliders', 'Settings', 'settings')].filter(Boolean);
   const me = X.props.find((p) => p.property_id === X.pid) || {};
