@@ -92,10 +92,10 @@ offline booking/calendar status behavior are completed. Do not treat the current
 backup of guest or property records.
 
 ## Android and iOS apps
-The Android and iOS projects package the mobile screen gallery from `docs/mobile-design.html`, including the
-Owner & Staff, Guest Marketplace, Marketing & Login, and Platform Admin flows. These gallery screens are a UI
-prototype with sample content. The connected mobile app remains available at `app.html`; both use the same
-Capacitor package and website assets.
+The Android and iOS projects launch the functional mobile app shell from `app.html`. Owners and staff use the
+Supabase-backed property tools, guests continue into the marketplace, and platform admins continue to admin
+sign-in. The screen gallery at `docs/mobile-design.html?mobile=1` remains bundled as a sample-data design preview;
+it is not the installed app's launch screen.
 
 ```bash
 npm install

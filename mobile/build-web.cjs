@@ -49,7 +49,7 @@ if (fs.existsSync(launcher)) fs.copyFileSync(launcher, path.join(shellOut, 'app-
 const design = fs.readFileSync(path.join(root, 'docs', 'mobile-design-data.js'), 'utf8');
 fs.writeFileSync(path.join(shellOut, 'ui.js'), design.slice(0, design.indexOf('const APPS')));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'app.html'));
-fs.copyFileSync(path.join(__dirname, 'shell', 'index.html'), path.join(output, 'index.html'));
+fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'index.html'));
 
 // Guest marketplace (find/stays/book): guests who open the app land here. Skip the homepage screenshot gallery,
 // the internal review tool and deploy files to keep the APK small.
