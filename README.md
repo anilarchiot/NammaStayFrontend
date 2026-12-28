@@ -40,7 +40,9 @@ works after the frontend is deployed; scheduled email reminders additionally req
 job, edge function and email configuration in `backend/supabase/setup/reminders_schedule.sql`.
 
 For the property assistant name, apply `supabase/migrations/062_purni_name.sql` before deploying the frontend.
-Owners can rename the assistant in its settings; staff see the new name after reloading. Each user can opt in to
+The assistant is available in the owner and staff mobile app as well as on the web. Owners can rename it in
+its settings for each property; staff see the new name after reloading. The mobile design preview uses sample
+data and saves its preview name only in the browser, separately from the real property setting. Each user can opt in to
 a voice on each device. Only browser-reported local voices are offered, and voice is off by default; support and
 available voices vary by device. Demo settings are stored only in the browser.
 

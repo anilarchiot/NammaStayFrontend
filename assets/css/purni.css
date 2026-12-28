@@ -1,0 +1,155 @@
+/* Purni property assistant */
+.purni-root{position:fixed;right:20px;bottom:20px;z-index:940;font-family:inherit}
+body:has(.ns-demo-badge) .purni-root{bottom:76px}
+.purni-launcher{display:flex;align-items:center;justify-content:center;gap:9px;width:52px;height:52px;padding:0;border:3px solid #FFFDF6;border-radius:999px;background:#1C9A6C;color:#fff;box-shadow:0 8px 24px rgba(14,27,61,.22);font:700 14px 'Manrope',sans-serif;cursor:pointer}
+.purni-launcher:hover{background:#157A56}
+.purni-launcher > span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Round avatar by default; the label opens on hover or keyboard focus (pointer devices only). */
+@media (hover:hover) and (min-width:901px){
+  .purni-launcher:hover,.purni-launcher:focus-visible{width:auto;padding:0 16px 0 8px}
+  .purni-launcher:hover > span,.purni-launcher:focus-visible > span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+}
+/* Keep page content (buttons in the last rows) clear of the launcher on every screen size. */
+body:has(.purni-root) .ns-main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.purni-avatar{flex:none}
+.purni-avatar *{transform-box:view-box}
+.purni-avatar-body{transform-origin:24px 46px;animation:purni-sway 6s ease-in-out infinite}
+.purni-avatar-head{transform-origin:24px 33px;animation:purni-nod 7s ease-in-out infinite;transition:rotate .4s ease}
+.purni-avatar-hair{transform-origin:24px 8px;animation:purni-hair 3.8s ease-in-out infinite}
+.purni-avatar-gaze{transition:translate .35s ease}
+.purni-avatar-eyes{transform-origin:24px 22px;transition:transform .06s linear}
+.is-blinking .purni-avatar-eyes{transform:scaleY(.1)}
+.purni-avatar-arm{transform-origin:34px 38px;animation:purni-wave 9s ease-in-out 1.2s infinite}
+.purni-avatar-hand{transform-origin:39px 31px;animation:purni-flutter .45s ease-in-out infinite alternate paused}
+.is-greeting .purni-avatar-arm{animation:purni-greet 2.2s ease-in-out 1}
+.is-greeting .purni-avatar-hand{animation-play-state:running}
+.is-greeting .purni-avatar-gaze{translate:-1px -.6px}
+.is-greeting .purni-avatar-head{rotate:-3deg}
+@keyframes purni-sway{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
+@keyframes purni-nod{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
+@keyframes purni-hair{0%,100%{rotate:-1.4deg}50%{rotate:1.4deg}}
+@keyframes purni-flutter{from{rotate:-14deg}to{rotate:14deg}}
+@keyframes purni-wave{0%,80%,100%{rotate:0deg}84%,96%{rotate:10deg}88%,92%{rotate:-3deg}}
+@keyframes purni-greet{0%,100%{rotate:0deg}12%{rotate:10deg}30%,70%{rotate:2deg}50%{rotate:12deg}85%{rotate:0deg}}
+.purni-launcher:focus-visible,.purni-close:focus-visible,.purni-form button:focus-visible{outline:2px solid #E2A03F;outline-offset:3px}
+.purni-panel{position:absolute;right:0;bottom:62px;display:flex;flex-direction:column;width:min(380px,calc(100vw - 32px));height:min(640px,calc(100dvh - 116px));min-height:min(360px,calc(100dvh - 116px));overflow:hidden;border:1px solid #D9E1E9;border-radius:14px;background:#FFFDF6;box-shadow:0 18px 56px rgba(14,27,61,.28)}
+.purni-panel[hidden]{display:none}
+.purni-head{display:flex;align-items:center;gap:11px;padding:14px 16px;background:#0E1B3D;color:#fff}
+.purni-mark{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:#1C9A6C;color:#fff;font:800 16px 'Sora',sans-serif}
+.purni-head-copy{min-width:0;flex:1}
+.purni-head h2{margin:0;font:700 16px 'Sora',sans-serif}
+.purni-head p{margin:3px 0 0;color:#C6CEE0;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.purni-status-dot{display:inline-block;width:7px;height:7px;margin:0 5px 1px 0;border-radius:50%;background:#57D4A0;box-shadow:0 0 0 3px rgba(87,212,160,.12)}
+.purni-wa{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:transparent;color:#fff;cursor:pointer}
+.purni-wa:hover{background:#075E54;border-color:#25D366;color:#fff}
+.purni-wa:disabled{opacity:.55;cursor:wait}
+.purni-wa[hidden]{display:none}
+.purni-settings{background:#fff;border-bottom:1px solid var(--line);color:#34415C}
+.purni-settings summary{padding:8px 14px;cursor:pointer;font-size:var(--fs-small);font-weight:var(--fw-strong)}
+.purni-settings-body,.purni-settings form{display:flex;flex-direction:column;gap:7px;padding:0 14px 10px}
+.purni-settings form{padding:0}
+.purni-settings label,.purni-settings small,.purni-settings [role=status]{font-size:var(--fs-small)}
+.purni-settings .ns-input{min-width:0}
+.purni-settings #purni-voice{width:100%;font-family:var(--font-body);font-size:var(--fs-small);font-weight:var(--fw-body);cursor:pointer}
+.purni-settings #purni-voice:disabled{cursor:not-allowed}
+@supports (appearance:base-select){
+  .purni-settings #purni-voice,.purni-settings #purni-voice::picker(select){appearance:base-select}
+  .purni-settings #purni-voice{display:flex;align-items:center}
+  .purni-settings #purni-voice::picker(select){max-height:240px;margin-top:5px;padding:5px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 10px 24px rgba(14,27,61,.14)}
+  .purni-settings #purni-voice option{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;border-radius:7px;color:var(--ink);font-family:var(--font-body);font-size:var(--fs-small);font-weight:var(--fw-body);cursor:pointer}
+  .purni-settings #purni-voice option:hover,.purni-settings #purni-voice option:focus{background:#F1F8F4}
+  .purni-settings #purni-voice option:checked{background:#E9F5EE;color:#157A56;font-weight:var(--fw-strong)}
+  .purni-settings #purni-voice option::checkmark,.purni-settings #purni-voice::picker-icon{color:var(--green)}
+}
+.purni-settings .ns-btn{align-self:flex-start}
+.purni-settings small{color:var(--muted)}
+.purni-close{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#fff;font:400 24px/1 'Manrope',sans-serif;cursor:pointer}
+.purni-close:hover{background:#18264D}
+.purni-messages{display:flex;flex:1;flex-direction:column;gap:10px;overflow-y:auto;padding:16px 14px}
+.purni-message{max-width:88%;padding:10px 12px;border-radius:12px;background:#F1F4F7;color:#101A3D;font-size:13px;line-height:1.5;overflow-wrap:anywhere;animation:purni-arrive .18s ease-out both}
+.purni-message p{margin:0}
+.purni-message.is-welcome{background:#EAF5F0;border:1px solid #1C9A6C}
+.purni-message.is-user{align-self:flex-end;background:#E5F5EE}
+.purni-message.is-purni{align-self:flex-start}
+.purni-message a{display:inline-block;margin-top:7px;color:#0E7A55;font-size:12px;font-weight:800}
+.purni-thinking{display:inline-flex;gap:4px;align-items:center;height:16px}
+.purni-thinking i{width:5px;height:5px;border-radius:50%;background:#6B7896;animation:purni-dot .9s ease-in-out infinite alternate}
+.purni-thinking i:nth-child(2){animation-delay:.18s}.purni-thinking i:nth-child(3){animation-delay:.36s}
+@keyframes purni-arrive{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes purni-dot{from{opacity:.35;transform:translateY(1px)}to{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.purni-message,.purni-thinking i{animation:none}.purni-avatar *{animation:none!important;transition:none!important}}
+.purni-suggestions{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 12px}
+.purni-suggestions[hidden]{display:none}
+.purni-suggestions button{height:30px;padding:0 10px;border:1px solid #DCE3EA;border-radius:999px;background:#fff;color:#34415C;font:600 11px 'Manrope',sans-serif;cursor:pointer}
+.purni-suggestions button:hover{border-color:#1C9A6C;color:#0E7A55}
+.purni-form{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid #E7DFC7;background:#fff}
+.purni-form input{width:0;min-width:0;flex:1;height:40px;padding:0 12px;border:1px solid #DCE3EA;border-radius:9px;background:#fff;color:#101A3D;font:500 13px 'Manrope',sans-serif}
+.purni-form input:focus{outline:2px solid #1C9A6C;outline-offset:0}
+.purni-form button{display:grid;place-items:center;width:40px;height:40px;flex:none;border:0;border-radius:9px;background:#1C9A6C;color:#fff;cursor:pointer}
+.purni-form button:hover{background:#157A56}
+.purni-form button:disabled{opacity:.55;cursor:wait}
+.purni-note{margin:0;padding:0 14px 10px;background:#fff;color:#788196;font-size:10.5px}
+/* Purni stage: she looks down at the chat from the top of the panel */
+.purni-stage{--px:0;--py:1.4;--hr:0;--hy:2;position:relative;flex:none;height:148px;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse 55% 80% at 50% 100%,rgba(28,154,108,.35),transparent 70%),linear-gradient(#0E1B3D,#15305A);border-bottom:3px solid #1C9A6C;-webkit-tap-highlight-color:transparent}
+.purni-stage:focus-visible{outline:2px solid #E2A03F;outline-offset:-3px}
+.purni-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#FDF2D7 0 1px,transparent 1.5px) 18% 28%/90px 70px,radial-gradient(circle,#74D3AE 0 1px,transparent 1.5px) 70% 60%/110px 80px;opacity:.45;animation:pc-twinkle 4s ease-in-out infinite alternate}
+.purni-stage-art{position:relative;display:block;height:100%;width:auto;margin:0 auto;overflow:visible}
+.purni-stage-art *{transform-box:view-box}
+.pc-body{transform-origin:100px 120px;animation:pc-breathe 4s ease-in-out infinite}
+.pc-head-pose{transform-origin:100px 92px;transform:rotate(calc(var(--hr) * 1deg)) translateY(calc(var(--hy) * 1px));transition:transform .4s cubic-bezier(.3,.8,.3,1)}
+.pc-head-nod{transform-origin:100px 92px}
+.pc-head-nod.is-nod{animation:pc-nod .55s ease-in-out 1}
+.pc-head-idle{transform-origin:100px 92px;animation:pc-sway 6s ease-in-out infinite}
+.pc-earring{transform-origin:50% 0;animation:pc-dangle 3.2s ease-in-out infinite}
+.pc-earring-l{transform-origin:75px 64px}.pc-earring-r{transform-origin:125px 64px;animation-delay:-1.4s}
+.pc-pupil{transform:translate(calc(var(--px) * 1px),calc(var(--py) * 1px));transition:transform .18s ease-out}
+.pc-lid{--lid:.42;transform:scaleY(var(--lid));transform-box:fill-box;transform-origin:50% 0;transition:transform .12s ease}
+.is-blink .pc-lid{transform:scaleY(1)}
+.purni-stage[data-mood=think] .pc-lid,.purni-stage[data-mood=talk] .pc-lid{--lid:.28}
+.purni-stage[data-mood=happy] .pc-lid,.purni-stage[data-mood=giggle] .pc-lid{--lid:.5}
+.purni-stage[data-mood=wave] .pc-lid{--lid:.2}
+.purni-stage[data-mood=sleepy] .pc-lid{--lid:.92}
+.pc-brows{transition:transform .25s ease}
+.pc-brow-r{transition:transform .25s ease}
+.purni-stage[data-mood=listen] .pc-brows,.purni-stage[data-mood=happy] .pc-brows,.purni-stage[data-mood=wave] .pc-brows{transform:translateY(-2px)}
+.purni-stage[data-mood=think] .pc-brow-r{transform:translateY(-3px) rotate(-6deg);transform-origin:111px 51px}
+.purni-stage[data-mood=oops] .pc-brows{transform:translateY(-1px)}
+.pc-blush{opacity:0;transition:opacity .3s}
+.purni-stage[data-mood=happy] .pc-blush,.purni-stage[data-mood=giggle] .pc-blush,.purni-stage[data-mood=wave] .pc-blush{opacity:.45}
+.pc-mouth>*{opacity:0;transition:opacity .1s}
+.purni-stage[data-mouth=smile] .pc-m-smile,.purni-stage[data-mouth=flat] .pc-m-flat,.purni-stage[data-mouth=grin] .pc-m-grin,.purni-stage[data-mouth=o] .pc-m-o,.purni-stage[data-mouth=talk] .pc-m-talk{opacity:1}
+.pc-m-talk{transform-box:fill-box;transform-origin:center;animation:pc-talk .26s ease-in-out infinite alternate}
+.pc-hand-r,.pc-hand-l{transition:opacity .2s}
+.pc-arm{opacity:0;pointer-events:none;transition:opacity .2s,transform .35s cubic-bezier(.3,.8,.3,1);transform-origin:142px 108px}
+.purni-stage[data-pose=wave] .pc-arm-wave{opacity:1;animation:pc-wave .45s ease-in-out infinite alternate}
+.purni-stage[data-pose=think] .pc-arm-think{opacity:1}
+.purni-stage[data-pose=giggle] .pc-arm-think{opacity:1;transform:rotate(12deg)}
+.purni-stage:is([data-pose=wave],[data-pose=think],[data-pose=giggle]) .pc-hand-r{opacity:0}
+.purni-stage[data-mood=giggle] .pc-head-idle{animation:pc-giggle .3s ease-in-out 5}
+.purni-stage-say{position:absolute;left:12px;top:14px;max-width:132px;padding:7px 10px;border-radius:12px 12px 12px 3px;background:#FDF2D7;color:#101A3D;font:700 11.5px/1.35 'Manrope',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transform:translateY(6px) scale(.94);transform-origin:0 100%;transition:opacity .2s,transform .25s cubic-bezier(.3,1.4,.5,1);pointer-events:none;z-index:2}
+.purni-stage-say[hidden]{display:none}
+.purni-stage-say.is-on{opacity:1;transform:none}
+.purni-say-dots{display:none;margin-left:4px;gap:3px;vertical-align:middle}
+.purni-stage-say.has-dots .purni-say-dots{display:inline-flex}
+.purni-say-dots i{width:4px;height:4px;border-radius:50%;background:#1C9A6C;animation:purni-dot .6s ease-in-out infinite alternate}
+.purni-say-dots i:nth-child(2){animation-delay:.15s}.purni-say-dots i:nth-child(3){animation-delay:.3s}
+.purni-heart{position:absolute;left:var(--x);bottom:60px;color:#FF7A9A;font-size:15px;line-height:1;pointer-events:none;opacity:0;animation:pc-heart 1.5s ease-out forwards;z-index:2}
+@keyframes pc-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.018)}}
+@keyframes pc-sway{0%,100%{rotate:-1.4deg}50%{rotate:1.4deg}}
+@keyframes pc-nod{0%,100%{translate:0 0}40%{translate:0 6px}}
+@keyframes pc-dangle{0%,100%{rotate:-6deg}50%{rotate:6deg}}
+@keyframes pc-talk{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@keyframes pc-wave{from{rotate:-9deg}to{rotate:12deg}}
+@keyframes pc-giggle{0%,100%{translate:0 0}25%{translate:-1.5px -1px}75%{translate:1.5px 1px}}
+@keyframes pc-heart{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-70px) scale(1.15)}}
+@keyframes pc-twinkle{from{opacity:.2}to{opacity:.6}}
+@media (max-height:700px){.purni-stage{height:104px}}
+@media (prefers-reduced-motion:reduce){.purni-stage *,.purni-stage::before,.purni-heart{animation:none!important;transition:none!important}}
+.purni-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (max-width:560px){.purni-root{right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}body:has(.ns-demo-badge) .purni-root{bottom:calc(72px + env(safe-area-inset-bottom))}.purni-panel{width:calc(100vw - 24px);height:min(560px,calc(100dvh - 104px));min-height:min(320px,calc(100dvh - 104px))}}
+/* Phones/tablets: step aside for dialogs and the menu. */
+@media (max-width:900px){
+  body:has(.ns-overlay) .purni-root:not(:has(.purni-panel:not([hidden]))),
+  body:has(.ns-sidebar.is-open) .purni-root{visibility:hidden}
+}
+@media (max-width:560px) and (max-height:500px){body:has(.ns-demo-badge) .purni-root{bottom:calc(60px + env(safe-area-inset-bottom))}body:has(.ns-demo-badge) .purni-panel{height:min(560px,calc(100dvh - 140px));min-height:min(240px,calc(100dvh - 140px))}}

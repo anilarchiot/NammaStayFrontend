@@ -76,7 +76,7 @@ function applyTheme() {
   app.dataset.theme = t;
 }
 const themeColor = document.querySelector('meta[name="theme-color"]');
-if (themeColor) themeColor.setAttribute('content', theme() === 'dark' ? '#0A1230' : '#FBF6E9');
+if (themeColor) themeColor.setAttribute('content', theme() === 'dark' ? '#050608' : '#FBF6E9');
 const themeIcon = () => ic(theme() === 'dark' ? 'sun' : 'moon', 20);
 function syncThemeControls(t) {
   app.querySelectorAll('[data-theme-toggle]').forEach((b) => {
@@ -91,13 +91,14 @@ function setTheme(t) {
   root.dataset.theme = t;
   app.dataset.theme = t;
   syncThemeControls(t);
-  if (themeColor) themeColor.setAttribute('content', t === 'dark' ? '#0A1230' : '#FBF6E9');
+  if (themeColor) themeColor.setAttribute('content', t === 'dark' ? '#050608' : '#FBF6E9');
 }
 applyTheme();
 
 /* ---------- session and property context ---------- */
 const BOOT_KEY = 'ns.boot';
 const SC_KEY = 'ns.scr';
+let assistantContextReady = Promise.resolve(true);
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* quota: cache is optional */ } };
 function applyProp(cur, prop, pg, resort) {
@@ -147,11 +148,12 @@ async function boot() {
   if (hit) {
     // Start on cached account info; refresh quietly and redraw only if something important changed.
     X.props = c.mem; applyProp(c.cur, c.prop, c.pg, c.resort);
-    fetchBoot(UID).then((b) => {
+    assistantContextReady = fetchBoot(UID).then((b) => {
       const was = JSON.stringify([c.cur.role, c.pg, c.resort, (c.prop || {}).name, c.mem.length]);
-      if (!fresh(b)) { if (b.admin) goAdmin(); else goGuest(); return; }
+      if (!fresh(b)) { if (b.admin) goAdmin(); else goGuest(); return false; }
       if (JSON.stringify([b.cur.role, b.pg, b.resort, (b.prop || {}).name, b.mem.length]) !== was && stack.length) reload();
-    }).catch(() => {});
+      return true;
+    }).catch((error) => { console.error('Could not verify assistant access', error); return false; });
   } else {
     const b = await fetchBoot(UID);
     if (!fresh(b)) { if (b.admin) goAdmin(); else goGuest(); return false; }
@@ -2029,4 +2031,34 @@ document.addEventListener('click', (e) => {
   if ((el = t.closest('[data-go]'))) { if (!el.closest('.md-sheet-c') || true) closeSheet(); go(el.dataset.go, el.dataset.arg); }
 });
 
-boot().then((ok) => { if (!ok) return; const s = new URLSearchParams(location.search).get('screen'); stack = [{ id: S[s] ? s : 'home' }]; render(stack[0].id); }).catch((e) => { app.innerHTML = `<div class="nv-boot"><div class="md-card nv-empty"><b>Couldn’t start</b><span>${esc(e.message || e)}</span><button class="md-btn" onclick="location.reload()">Try again</button></div></div>`; });
+boot().then((ok) => {
+  if (!ok) return;
+  const s = new URLSearchParams(location.search).get('screen');
+  stack = [{ id: S[s] ? s : 'home' }];
+  render(stack[0].id);
+  assistantContextReady.then((ready) => {
+    if (!ready) { toast('Assistant unavailable: could not verify property access.', true); return; }
+    return import('../js/pages/purni.js').then(({ mountPurni }) => mountPurni({
+      property_id: X.pid,
+      property_name: X.prop.name,
+      name: X.name,
+      user: { id: UID },
+      isPg: X.pg,
+      can: (...roles) => roles.includes(X.role),
+      allow,
+      navigate: (href) => {
+        const url = new URL(href, location.href);
+        if (url.origin !== location.origin || url.search || url.hash) return false;
+        const routes = {
+          'dashboard.html': 'home', 'bookings.html': 'bookings', 'check-in.html': 'bookings',
+          'calendar.html': 'calendar', 'payments.html': 'payments', 'housekeeping.html': 'housekeeping',
+          'formc.html': 'formc', 'tenants.html': 'tenants'
+        };
+        const route = routes[url.pathname.split('/').pop()];
+        if (!route) return false;
+        go(route);
+        return true;
+      }
+    }));
+  }).catch((error) => { console.error('Assistant could not load', error); toast('Assistant could not load. Please restart the app.', true); });
+}).catch((e) => { app.innerHTML = `<div class="nv-boot"><div class="md-card nv-empty"><b>Couldn’t start</b><span>${esc(e.message || e)}</span><button class="md-btn" onclick="location.reload()">Try again</button></div></div>`; });

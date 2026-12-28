@@ -50,6 +50,7 @@
       `<div class="${bodyCls}">${s.body(guest)}</div>` +
       (s.bar ? `<div class="md-actionbar">${s.bar}</div>` : '') +
       (s.push ? '' : tabBar(app, id)) +
+      (app === APPS.owner ? `<button class="md-assistant-trigger" data-sheet="assistant" aria-label="Ask ${previewEscape(previewAssistantName())}">${ic('sparkle', 22)}</button>` : '') +
       `<div class="md-sheet-wrap" aria-hidden="true"><button class="md-scrim" data-close aria-label="Close"></button><div class="md-sheet" role="dialog" aria-modal="true"><div class="md-grab"></div><div class="md-sheet-c"></div></div></div>` +
       '<div class="md-golden" aria-hidden="true"></div>';
   }
@@ -72,6 +73,8 @@
     const wrap = phone.querySelector('.md-sheet-wrap');
     if (!fn || !wrap) return;
     wrap.querySelector('.md-sheet-c').innerHTML = fn();
+    const nameInput = wrap.querySelector('[name="assistantName"]');
+    if (nameInput) nameInput.value = previewAssistantName();
     wrap.classList.add('open');
     wrap.setAttribute('aria-hidden', 'false');
   }
@@ -186,6 +189,10 @@
     const t = e.target;
     let el;
 
+    if ((el = t.closest('[data-preview-question]'))) {
+      phone.querySelector('[data-preview-answer]').hidden = false;
+      return;
+    }
     if ((el = t.closest('[data-cal-bar]')) && phone._calSuppressClick) {
       phone._calSuppressClick = false;
       e.preventDefault();
@@ -236,6 +243,28 @@
       render(phone, el.dataset.go);
       return;
     }
+  });
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-preview-name-form]');
+    if (!form) return;
+    e.preventDefault();
+    const name = form.elements.assistantName.value.trim();
+    const status = form.querySelector('[data-preview-status]');
+    if (!name || Array.from(name).length > 40) {
+      status.textContent = 'Enter a name between 1 and 40 characters.';
+      return;
+    }
+    try { localStorage.setItem('ns.preview.assistantName', name); }
+    catch (error) {
+      console.warn('Preview assistant name could not be saved', error);
+      status.textContent = 'Could not save the preview name on this device.';
+      return;
+    }
+    const phone = form.closest('.md-phone');
+    document.querySelectorAll('.md-phone[data-app="owner"]').forEach((item) => render(item, item.dataset.screen));
+    openSheet(phone, 'assistant');
+    phone.querySelector('[data-preview-status]').textContent = 'Preview name saved on this device.';
   });
 
   document.addEventListener('pointerdown', (e) => {

@@ -191,6 +191,11 @@ export function mountPurni(ctx) {
       const anchor = document.createElement('a');
       anchor.href = link.href;
       anchor.textContent = link.label;
+      if (ctx.navigate && !/^(?:https?:|mailto:)/i.test(link.href)) {
+        anchor.addEventListener('click', (event) => {
+          if (ctx.navigate(link.href)) { event.preventDefault(); open(false); }
+        });
+      }
       if (/^https:\/\//i.test(link.href)) {
         anchor.target = '_blank';
         anchor.rel = 'noopener noreferrer';
@@ -355,7 +360,7 @@ export function mountPurni(ctx) {
       const destination = requestedPage(q, ctx);
       if (!destination) return { text: 'Sure. Which page should I open?', prompts: initialShortcuts.slice(0, 3) };
       if (!destination.allowed) return { text: `I can’t open ${destination.label} for your current role. The property owner or manager can help with access.` };
-      location.assign(destination.href);
+      if (!ctx.navigate || !ctx.navigate(destination.href)) location.assign(destination.href);
       return { text: `On it. Opening ${destination.label}.` };
     }
     if (ctx.isPg) {
@@ -493,6 +498,21 @@ export function mountPurni(ctx) {
 
 function escapeHtml(value) {
   return String(value || '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+function requestedPage(question, ctx) {
+  const pages = [
+    [/\b(calendar|availability)\b/, 'calendar.html', 'calendar', true],
+    [/\b(booking|reservations?)\b/, 'bookings.html', 'bookings', true],
+    [/\b(check.?in|arrivals?)\b/, 'check-in.html', 'check-in', ctx.can('owner', 'manager', 'front_desk')],
+    [/\b(payments?|dues?|revenue)\b/, 'payments.html', 'payments', ctx.allow('view_payments')],
+    [/\b(housekeeping|cleaning)\b/, 'housekeeping.html', 'housekeeping', ctx.can('owner', 'manager', 'front_desk')],
+    [/\bform\s*c\b/, 'formc.html', 'Form C', ctx.can('owner', 'manager', 'front_desk')],
+    [/\b(tenants?|rent)\b/, 'tenants.html', 'tenants', ctx.isPg],
+    [/\b(dashboard|home)\b/, 'dashboard.html', 'dashboard', true],
+  ];
+  const page = pages.find(([pattern]) => pattern.test(question));
+  return page ? { href: page[1], label: page[2], allowed: page[3] } : null;
 }
 
 function supportMailLink(ctx, question) {

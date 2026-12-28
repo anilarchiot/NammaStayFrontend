@@ -82,6 +82,11 @@ const kv = (k, v, cls = '') => `<div class="md-kv ${cls}"><span>${k}</span><b>${
 const quickLink = (i, t, go) => `<button class="md-bubble" data-go="${go}"><i>${ic(i, 22)}</i><span>${t}</span></button>`;
 
 const APPS = {};
+const previewAssistantName = () => {
+  try { return localStorage.getItem('ns.preview.assistantName') || 'Purni'; }
+  catch (error) { console.warn('Preview assistant name could not be loaded', error); return 'Purni'; }
+};
+const previewEscape = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const localePill = () => {
   const code = window.NS_LOCALE?.current?.() || localStorage.getItem('ns.lang') || 'en';
   const lang = window.NS_LOCALE?.languages?.find((l) => l.code === code);
@@ -183,7 +188,7 @@ APPS.owner = {
           <button class="md-tile warn" data-go="rooms">${ic('sparkle')}<span><span class="md-tile-n">5</span><br><span class="md-tile-l">To clean</span></span></button>
           <button class="md-tile warn" data-go="bookings">${ic('wallet')}<span><span class="md-tile-n">₹7.2k</span><br><span class="md-tile-l">Balance due · 3 guests</span></span></button>
         </div></div>
-        <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p><b>Purni:</b> 3 guests check out today with a balance. Send them a UPI link on WhatsApp?</p><button class="md-btn sm">Send links</button> <button class="md-btn sm ghost">Later</button></div></div></div>
+        <div class="md-sec"><div class="md-ai"><span class="md-ai-i">${ic('sparkle', 18)}</span><div><p><b>${previewEscape(previewAssistantName())}:</b> 3 guests check out today with a balance. Send them a UPI link on WhatsApp?</p><button class="md-btn sm">Send links</button> <button class="md-btn sm ghost">Later</button></div></div></div>
         ${seg('today', ['Arrivals', 'Departures', 'In-house'])}
         ${panel('today', 0, `<div class="md-group md-card">
           ${row(av('ER', 150), 'Elena Rossi', 'Lower B1 · Female dorm · 2:00 PM', `<span class="md-btn sm" data-go="checkin">Check in</span>`, 'detail')}
@@ -277,7 +282,7 @@ APPS.owner = {
         <div class="md-sec">${secH('Setup')}<div class="md-card"><div class="md-grid4">${it('bed', 'Rooms &amp; beds', 0, 'roomsetup')}${it('building', 'Branches', 0, 'branches')}${it('users', 'Team', 0, 'team')}${it('sliders', 'Settings', 0, 'settings')}</div></div></div>
         <div class="md-group md-card">
           ${row(`<span class="md-ib">${ic('globe', 20)}</span>`, 'Language &amp; currency', 'Deutsch · € (follows your location)', ic('chev', 18), 'appearance')}
-          ${row(`<span class="md-ib">${ic('help', 20)}</span>`, 'Help &amp; Ask Purni', 'Chat, guides, WhatsApp support', ic('chev', 18), 'help')}
+          ${row(`<span class="md-ib">${ic('help', 20)}</span>`, `Help &amp; Ask ${previewEscape(previewAssistantName())}`, 'Chat, guides, WhatsApp support', ic('chev', 18), 'help')}
           ${row(`<span class="md-ib">${ic('bell', 20)}</span>`, 'Notifications', '3 new', ic('chev', 18), 'notifications')}
           ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'Appearance', 'Light · Dark', ic('chev', 18), 'appearance')}
           ${row(`<span class="md-ib">${ic('logout', 20)}</span>`, 'Sign out', '', '')}</div>`;
@@ -547,12 +552,12 @@ APPS.owner = {
     },
     help: {
       title: 'Help', push: true, back: 'more', tab: 'more',
-      body: () => `${LT('Help &amp; Ask Purni', 'We reply in minutes')}
+      body: () => `${LT(`Help &amp; Ask ${previewEscape(previewAssistantName())}`, 'We reply in minutes')}
         <div class="md-group md-card">
           ${row(`<span class="md-ib g">${ic('chat', 20)}</span>`, 'WhatsApp support', '+91 80985 66636', ic('chev', 18))}
           ${row(`<span class="md-ib">${ic('phone', 20)}</span>`, 'Call us', '+91 80985 66636', ic('chev', 18))}
           ${row(`<span class="md-ib">${ic('inbox', 20)}</span>`, 'Email', 'thenammastay@gmail.com', ic('chev', 18))}
-          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, 'Ask Purni', 'Guides and quick answers', ic('chev', 18))}</div>`
+          ${row(`<span class="md-ib">${ic('sparkle', 20)}</span>`, `Ask ${previewEscape(previewAssistantName())}`, 'Guides and quick answers', ic('chev', 18)).replace('<button class="md-row"', '<button class="md-row" data-sheet="assistant"')}</div>`
     },
     appearance: {
       title: 'Appearance', push: true, back: 'more', tab: 'more',
@@ -573,6 +578,15 @@ APPS.owner = {
 
   },
   sheets: {
+    assistant: () => `<h3>Ask ${previewEscape(previewAssistantName())}</h3>
+      <p class="md-muted">Interactive preview with sample information. The app uses your property’s live data.</p>
+      <div class="md-card md-assistant-preview"><b>${previewEscape(previewAssistantName())}</b><p>Hi! I can help with occupancy, arrivals, payments and more.</p>
+      <button class="md-btn sm ghost" data-preview-question>Show today’s snapshot</button><p data-preview-answer hidden>Sample: 41 of 50 beds occupied, with 6 arrivals today.</p></div>
+      <form class="nv-form md-assistant-settings" data-preview-name-form>
+        <label class="nv-f"><span>Assistant name for this property</span><input class="nv-in" name="assistantName" maxlength="40" required></label>
+        <span class="md-muted">Preview only. In the app, property owners can save this name for the whole property.</span>
+        <button class="md-btn" type="submit">Save name</button><span class="md-muted" role="status" data-preview-status></span>
+      </form>`,
     quick: () => `<h3>Quick actions</h3><div class="md-qa">
       <button data-go="newbooking"><i>${ic('plus', 24)}</i>New booking</button>
       <button data-go="checkin"><i>${ic('checkin', 24)}</i>Walk-in</button>
