@@ -61,11 +61,13 @@ html[data-theme="light"] .md-app .md-btn.ghost{
 .md-app .md-mapsheet{bottom:calc(55px + var(--sab))}
 .md-app .md-float{bottom:calc(55px + var(--sab) + var(--golden-minor) + var(--s3))}
 .md-app button{touch-action:manipulation}
-.nv-boot{position:absolute;inset:0;display:grid;place-items:center;padding:var(--s4)}
+.nv-boot{position:absolute;inset:0;display:grid;place-items:center;padding:var(--s4);text-align:center}
 /* Loader: a progress bar that eases towards 90% while a few feel-good lines take turns. */
-.nv-load{display:grid;gap:var(--s3);width:100%;max-width:320px;margin:0 auto;padding:var(--s5) var(--s4);text-align:center;animation:nv-fade .3s both}
-.nv-load-msgs{display:grid;min-height:3.2em;align-items:center}
-.nv-load-msgs span{grid-area:1/1;font-family:var(--font-head);font-size:var(--fs-body);font-weight:var(--fw-strong);color:var(--m-text);opacity:0;animation:nv-msg 8s infinite}
+.nv-load{display:grid;justify-items:center;gap:var(--s3);width:100%;max-width:320px;margin:0 auto;padding:var(--s5) var(--s4);text-align:center;animation:nv-fade .3s both}
+.nv-load-mark{display:grid;place-items:center;width:68px;height:68px;border-radius:18px;box-shadow:0 8px 21px rgba(14,27,61,.18);animation:nv-mark-arrive .72s cubic-bezier(.2,.9,.25,1.3) both}
+.nv-load-mark img{display:block;width:100%;height:100%;border-radius:inherit}
+.nv-load-msgs{display:grid;place-items:center;width:100%;min-height:3.2em;text-align:center}
+.nv-load-msgs span{grid-area:1/1;width:100%;font-family:var(--font-head);font-size:var(--fs-body);font-weight:var(--fw-strong);color:var(--m-text);text-align:center;opacity:0;animation:nv-msg 8s infinite}
 .nv-load-msgs span:nth-child(2){animation-delay:2s}.nv-load-msgs span:nth-child(3){animation-delay:4s}.nv-load-msgs span:nth-child(4){animation-delay:6s}
 .nv-load-bar{position:relative;height:8px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--m-accent) 16%,transparent)}
 .nv-load-bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;overflow:hidden;background:linear-gradient(90deg,var(--m-accent),var(--c-confirmed));animation:nv-prog 4.5s cubic-bezier(.15,.7,.3,1) forwards}
@@ -77,7 +79,8 @@ html[data-theme="light"] .md-app .md-btn.ghost{
 @keyframes nv-shine{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @keyframes nv-slide{0%{left:-35%}100%{left:100%}}
 @keyframes nv-msg{0%{opacity:0;transform:translateY(6px)}4%,22%{opacity:1;transform:none}26%,100%{opacity:0;transform:translateY(-6px)}}
-@media (prefers-reduced-motion:reduce){.nv-load-msgs span{animation:none}.nv-load-msgs span:first-child{opacity:1}}
+@keyframes nv-mark-arrive{0%{opacity:0;transform:translateY(12px) scale(.78) rotate(-8deg)}68%{opacity:1;transform:translateY(-3px) scale(1.05) rotate(2deg)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nv-load,.nv-load-mark,.nv-load-msgs span,.nv-load-bar i,.nv-load-bar i::after{animation:none}.nv-load-msgs span:first-child{opacity:1}.nv-load-bar i{width:90%}}
 .nv-skel{display:block;height:110px;border-radius:var(--r2)}
 .nv-empty{display:grid;gap:var(--s2);text-align:center;padding:var(--s5) var(--s4);font-family:var(--font-body)}
 .nv-empty b{font-family:var(--font-head);font-size:var(--fs-h3);font-weight:var(--fw-heading)}

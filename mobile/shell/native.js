@@ -188,6 +188,7 @@ const LOAD_MSGS = ['Every happy stay starts here 🌿', 'Your guests are lucky t
 function loader(slow) {
   const pick = LOAD_MSGS.slice().sort(() => Math.random() - 0.5).slice(0, 4);
   return `<div class="nv-load${slow ? ' slow' : ''}" role="status" aria-live="polite" aria-label="Loading">
+    <div class="nv-load-mark" aria-hidden="true"><img src="assets/mobile/app-icon.png" alt=""></div>
     <div class="nv-load-msgs">${pick.map((m) => `<span>${m}</span>`).join('')}</div>
     <div class="nv-load-bar" aria-hidden="true"><i></i></div>
     ${slow ? '<p class="nv-load-sub">The network is a little slow. Hang tight…</p><button class="md-btn sm ghost" data-do="retry">Try again</button>' : ''}</div>`;
