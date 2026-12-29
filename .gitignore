@@ -25,9 +25,4 @@
 *.mobileprovision
 testKeys
 /Test api
-
-# Logs and OS files
-*.log
-.DS_Store
-Thumbs.db
-/live/
+# /live/  — Temporarily commented out to commit built production files

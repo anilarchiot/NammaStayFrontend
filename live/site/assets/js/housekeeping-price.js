@@ -1,0 +1,1 @@
+import{USD_TO_INR as r,viewerCurrency as t,priceFromInr as e,formatMoney as c,inrPerUnit as n}from"./currency.js";export const HK_PRICE_USD=10;const o=10*r;export const HK_PRICE_INR_PAISE=Math.round(100*o);export function housekeepingPrice(r=t()){return"USD"===r?{currency:r,text:c(10,"USD")}:"INR"===r?{currency:r,text:e(o,"INR")}:{currency:r,text:e(10*n("USD"),r)}}
