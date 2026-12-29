@@ -1,0 +1,1 @@
+import{page as i}from"../core.js";import{run as t}from"./activities-view.js";i("activities",i=>t(i,!1));
