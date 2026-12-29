@@ -13,10 +13,94 @@
 <link rel="stylesheet" href="assets/css/purni.css">
 <link rel="stylesheet" href="assets/mobile/mobile-design.css?v=13">
 <link rel="stylesheet" href="assets/mobile/app-shell.css?v=13">
+<style>
+  /* Fallback styles in case CSS doesn't load */
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
+  body.md-app-body { background: #050608; color: #EEF1F8; font-family: system-ui, sans-serif; }
+  .md-phone.md-app { position: fixed; inset: 0; width: 100%; height: 100%; background: #050608; }
+  .nv-boot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 2rem; text-align: center; }
+  .nv-boot > div { max-width: 300px; }
+  .nv-load-mark { width: 68px; height: 68px; margin: 0 auto 1rem; border-radius: 18px; overflow: hidden; }
+  .nv-load-mark img { display: block; width: 100%; height: auto; }
+  .nv-load-msgs { font-size: 14px; color: #A6AEC4; min-height: 1.5em; margin: 1rem 0; }
+  .nv-load-bar { height: 2px; background: #1D3056; margin: 1rem 0; overflow: hidden; }
+  .nv-load-bar i { display: block; height: 100%; background: #2FBF88; width: 20%; animation: loading 2s infinite; }
+  @keyframes loading { 0% { width: 10%; } 50% { width: 70%; } 100% { width: 95%; } }
+  .md-card { background: #101B3C; border-radius: 12px; padding: 2rem; margin: 1rem 0; }
+  .md-btn { display: inline-block; padding: 0.75rem 1.5rem; background: #2FBF88; color: #06241A; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 1rem; }
+  .md-btn:active { opacity: 0.8; }
+  .error-screen { display: none; }
+  .error-screen.show { display: flex; }
+</style>
 </head>
 <body class="md-app-body">
 <div data-ns-locale data-ns-locale-ready="1" hidden></div>
-<div id="app" class="md-phone md-app"></div>
+<div id="app" class="md-phone md-app">
+  <div class="nv-boot">
+    <div>
+      <div class="nv-load-mark" aria-hidden="true">
+        <img src="assets/mobile/app-icon.png" alt="" loading="lazy" onerror="this.style.display='none'">
+      </div>
+      <div class="nv-load-msgs">Loading TheNammaStay...</div>
+      <div class="nv-load-bar" aria-hidden="true"><i></i></div>
+      <p style="font-size: 12px; color: #5F6676; margin-top: 1rem;">v1.0.0</p>
+    </div>
+  </div>
+</div>
+
+<div id="error-modal" class="error-screen" role="alert" aria-live="assertive" style="position: fixed; inset: 0; background: #050608; display: none; align-items: center; justify-content: center; padding: 2rem; z-index: 9999;">
+  <div class="md-card" style="max-width: 400px;">
+    <h2 style="margin: 0 0 1rem 0; font-size: 1.25rem;">Couldn't start</h2>
+    <p id="error-message" style="margin: 0 0 1.5rem 0; color: #A6AEC4; font-size: 0.95rem;"></p>
+    <button class="md-btn" onclick="location.reload()">Try again</button>
+  </div>
+</div>
+
+<script>
+  // Global error handling for startup issues
+  window.APP_ERROR = null;
+  
+  function showError(msg, details) {
+    console.error('[NammaStay] Error:', msg, details);
+    window.APP_ERROR = { msg, details };
+    const modal = document.getElementById('error-modal');
+    const msgEl = document.getElementById('error-message');
+    msgEl.textContent = msg + (details ? '\n\n' + details : '');
+    modal.classList.add('show');
+    modal.style.display = 'flex';
+  }
+  
+  // Set up error handlers BEFORE any scripts load
+  window.addEventListener('error', (e) => {
+    console.error('[NammaStay] Uncaught error:', e.message, e.error);
+    if (!window.APP_ERROR) {
+      showError('App crashed', e.message || 'An unexpected error occurred');
+    }
+  }, true);
+  
+  window.addEventListener('unhandledrejection', (e) => {
+    console.error('[NammaStay] Unhandled promise rejection:', e.reason);
+    if (!window.APP_ERROR) {
+      showError('App crashed', (e.reason && e.reason.message) || String(e.reason));
+    }
+  }, true);
+  
+  // Safety timeout - if app doesn't boot in 10 seconds, show error
+  const bootTimeout = setTimeout(() => {
+    if (!window.APP_ERROR && document.getElementById('app').innerHTML.includes('nv-boot')) {
+      showError('App took too long to start', 'The app is taking longer than expected to initialize. This might be a network issue.');
+    }
+  }, 10000);
+  
+  // Clear timeout when app boots
+  const originalSetTimeout = window.setTimeout;
+  window.addEventListener('ns:app-booted', () => {
+    clearTimeout(bootTimeout);
+  }, true);
+  
+  console.log('[NammaStay] Bootstrap initialized');
+</script>
+
 <script src="assets/js/config.js"></script>
 <script src="assets/js/locale.js"></script>
 <script src="assets/mobile/ui.js"></script>
