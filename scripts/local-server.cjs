@@ -80,7 +80,7 @@ function createLocalServer(root, { port = 0, host = '127.0.0.1', rootRedirect = 
       const staticPrototype = relative.startsWith(`docs${path.sep}`) || relative.startsWith(`marketplace${path.sep}`);
       if (relative !== 'index.html' && !relative.endsWith('.html') && !relative.startsWith(`assets${path.sep}`)
           && !staticPrototype
-          && !['CNAME', 'robots.txt', '_headers', '.nojekyll'].includes(relative)) {
+          && !['CNAME', 'robots.txt', '_headers', '.nojekyll', 'sw.js'].includes(relative)) {
         response.writeHead(404).end('Not found');
         return;
       }
