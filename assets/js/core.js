@@ -437,7 +437,11 @@ export function page(key, fn) {
     try {
       const ctx = await boot(key);
       await fn(ctx);
-      mountPageStepper(ctx, route);
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(() => mountPageStepper(ctx, route));
+      } else {
+        setTimeout(() => mountPageStepper(ctx, route), 0);
+      }
       reveal();
     } catch (e) {
       if (e instanceof Stop) return;
@@ -1930,3 +1934,24 @@ export const newId = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-
   (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
 export const param = (k) => new URLSearchParams(location.search).get(k);
 export const uuidOk = (v) => /^[0-9a-f-]{36}$/i.test(v || '');
+
+// Performance: defer non-critical tasks to idle time
+export function defer(fn) {
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(fn, { timeout: 2000 });
+  } else {
+    setTimeout(fn, 0);
+  }
+}
+
+// Performance: throttle function calls
+export function throttle(fn, ms = 300) {
+  let last = 0;
+  return (...a) => {
+    const now = Date.now();
+    if (now - last >= ms) {
+      last = now;
+      fn(...a);
+    }
+  };
+}

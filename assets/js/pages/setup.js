@@ -6,6 +6,16 @@ const STEPS = [['details', 'Your property'], ['rooms', W.units === 'beds' ? 'Roo
 
 page('setup', async (ctx) => {
   if (!ctx.can('owner', 'manager')) { location.replace('dashboard.html'); return; }
+  
+  // Check if setup is already complete and redirect to dashboard
+  try {
+    const setupStatus = localStorage.getItem(`ns.setup-complete:${ctx.property_id}`);
+    if (setupStatus === 'true') {
+      location.replace('dashboard.html');
+      return;
+    }
+  } catch { /* Storage may be unavailable. */ }
+  
   let step = 0;
   headerActions().innerHTML = '<a class="ns-btn-ghost" href="dashboard.html">Do it later</a>';
   const pr = await q(sb.from('properties').select('*').eq('id', ctx.property_id).single());
@@ -127,6 +137,9 @@ page('setup', async (ctx) => {
   // ---------------------------------------------------------------- 5. done
   async function done() {
     await rpc('setup_finish', { p_property: ctx.property_id, p_done: true }).catch(() => {});
+    try {
+      localStorage.setItem(`ns.setup-complete:${ctx.property_id}`, 'true');
+    } catch { /* Storage may be unavailable. */ }
     const prog = await rpc('setup_progress', { p_property: ctx.property_id }).catch(() => ({}));
     const item = (ok, label, href, cta) => `<div class="su-done-row${ok ? ' is-ok' : ''}"><span>${ok ? '✅' : '⬜'} ${label}</span>${ok ? '' : `<a class="ns-btn-ghost" href="${href}">${cta}</a>`}</div>`;
     body(`<div class="su-h">🎉 You’re ready</div><div class="ns-muted su-sub">Your 7-day free trial is running. Here’s what’s left — or come back to it any time from the dashboard.</div>
