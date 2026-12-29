@@ -3,11 +3,18 @@
  * Handles persistent login, biometric authentication, and secure credential storage
  */
 
-import { Capacitor } from '@capacitor/core';
-import { NativeBiometric } from '@capgo/capacitor-native-biometric';
-import { SecureStorage } from '@aparajita/capacitor-secure-storage';
+let Capacitor, NativeBiometric, SecureStorage, IS_NATIVE = false;
 
-const IS_NATIVE = Capacitor.isNativePlatform();
+try {
+  // These are only available on native platforms (Capacitor)
+  Capacitor = (await import('@capacitor/core')).Capacitor;
+  NativeBiometric = (await import('@capgo/capacitor-native-biometric')).NativeBiometric;
+  SecureStorage = (await import('@aparajita/capacitor-secure-storage')).SecureStorage;
+  IS_NATIVE = Capacitor.isNativePlatform();
+} catch (e) {
+  // Web platform: Capacitor libraries not available
+  IS_NATIVE = false;
+}
 
 // Storage keys for credentials
 const STORAGE_KEY_EMAIL = 'ns.auth.email';
