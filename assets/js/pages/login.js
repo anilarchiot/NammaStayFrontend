@@ -1,5 +1,6 @@
 import { DEMO, NOT_CONNECTED, markBrowserSession, esc, sb, $, modal, toast, reveal, SITE_URL, param } from '../core.js';
 import { loadPropertyCount } from '../core.js';
+import AuthService from '../auth-service.js';
 
 loadPropertyCount();
 init();
@@ -7,6 +8,10 @@ init();
 async function init() {
   const email = $('#email');
   const pw = $('#pw');
+  const keepCheckbox = $('#keep-signed-in');
+  const biometricOption = $('#biometric-option');
+  const enableBiometricCheckbox = $('#enable-biometric');
+  const biometricLoginBtn = $('#biometric-login-btn');
   const btn = $('a[href="dashboard.html"]');
   const forgot = [...document.querySelectorAll('a')].find((a) => a.textContent.trim() === 'Forgot?');
   const setup = [...document.querySelectorAll('a')].find((a) => a.textContent.trim() === 'Get set up');
@@ -18,6 +23,34 @@ async function init() {
     setup.parentElement.innerHTML = 'New property? <a href="signup.html" style="font-weight:700">Start a 7-day free trial</a><br>'
       + '<span style="font-size:12.5px">Staff: ask your property owner to invite you.</span>';
   }
+
+  // Check if biometric is available on mobile
+  const isBiometricAvailable = await AuthService.isBiometricAvailable();
+  if (isBiometricAvailable) {
+    biometricOption.style.display = 'flex';
+    biometricLoginBtn.style.display = 'flex';
+  }
+
+  // Check for auto-login with saved credentials
+  const shouldAutoLogin = await AuthService.shouldAutoLogin();
+  if (shouldAutoLogin && !DEMO) {
+    const savedCreds = await AuthService.getCredentials();
+    const isBiometricEnabled = await AuthService.isBiometricEnabled();
+
+    if (isBiometricEnabled && isBiometricAvailable) {
+      // Show biometric login prompt directly
+      const authenticated = await AuthService.authenticateWithBiometric();
+      if (authenticated && savedCreds) {
+        await performAutoLogin(savedCreds.email, savedCreds.password, next);
+        return;
+      }
+    } else if (savedCreds) {
+      // Show "continue as" screen
+      showContinueAsScreen(savedCreds.email, next);
+      return;
+    }
+  }
+
 if (NOT_CONNECTED) {                       // keys missing: nobody can sign in
     const box = document.createElement('div');
     box.className = 'ns-error'; box.setAttribute('role', 'alert');
@@ -62,7 +95,7 @@ if (NOT_CONNECTED) {                       // keys missing: nobody can sign in
         <a class="ns-btn ns-btn-lg" href="${esc(next)}">Continue</a>
         <button type="button" class="ns-btn-ghost" id="switch-acct">Not you? Sign out</button>
         <div class="ns-help">On a shared computer, always sign out when you finish.</div></div>`;
-    $('#switch-acct').onclick = async () => { await sb.auth.signOut(); try { localStorage.removeItem('ns.temp.session'); } catch { /* ignore */ } location.replace('login.html'); };
+    $('#switch-acct').onclick = async () => { await sb.auth.signOut(); await AuthService.clearCredentials(); try { localStorage.removeItem('ns.temp.session'); } catch { /* ignore */ } location.replace('login.html'); };
     reveal(); return;
   }
   else if (session && DEMO) location.replace(next);
@@ -73,19 +106,66 @@ if (NOT_CONNECTED) {                       // keys missing: nobody can sign in
     err.hidden = true;
     if (!email.value.trim() || !pw.value) return fail('Enter your email and password.');
     btn.style.opacity = '.6'; btn.style.pointerEvents = 'none';
-    const keep = document.querySelector('.ns-login-main input[type=checkbox]')?.checked !== false;
+    const keep = keepCheckbox?.checked !== false;
+    const enableBio = enableBiometricCheckbox?.checked === true;
     const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
     btn.style.opacity = ''; btn.style.pointerEvents = '';
     if (error) {
       return fail(/Invalid login/i.test(error.message) ? 'That email and password don’t match.'
         : /rate|too many/i.test(error.message) ? 'Too many attempts. Wait a minute and try again.' : error.message);
     }
-    try { if (keep) localStorage.removeItem('ns.temp.session'); else localStorage.setItem('ns.temp.session', '1'); } catch { /* ignore */ }
+    
+    // Save credentials if "keep signed in" is checked
+    if (keep) {
+      await AuthService.saveCredentials(email.value.trim(), pw.value, true, enableBio);
+      localStorage.removeItem('ns.temp.session');
+    } else {
+      await AuthService.clearCredentials();
+      localStorage.setItem('ns.temp.session', '1');
+    }
+    
     markBrowserSession();
     location.replace(next);
   }
+
+  async function biometricLogin(e) {
+    e.preventDefault();
+    err.hidden = true;
+    
+    const authenticated = await AuthService.authenticateWithBiometric();
+    if (!authenticated) {
+      return fail('Biometric authentication failed. Please use your password instead.');
+    }
+
+    const savedCreds = await AuthService.getCredentials();
+    if (!savedCreds) {
+      return fail('No saved credentials found. Please sign in with your password first.');
+    }
+
+    biometricLoginBtn.style.opacity = '.6';
+    biometricLoginBtn.style.pointerEvents = 'none';
+
+    const { error } = await sb.auth.signInWithPassword({ 
+      email: savedCreds.email, 
+      password: savedCreds.password 
+    });
+
+    biometricLoginBtn.style.opacity = '';
+    biometricLoginBtn.style.pointerEvents = '';
+
+    if (error) {
+      return fail(/Invalid login/i.test(error.message) ? 'That email and password don\'t match.'
+        : /rate|too many/i.test(error.message) ? 'Too many attempts. Wait a minute and try again.' : error.message);
+    }
+
+    markBrowserSession();
+    location.replace(next);
+  }
+
   btn.addEventListener('click', signIn);
   [email, pw].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn(e); }));
+  
+  biometricLoginBtn?.addEventListener('click', biometricLogin);
 
   forgot?.addEventListener('click', async (e) => {
     e.preventDefault();
@@ -94,6 +174,43 @@ if (NOT_CONNECTED) {                       // keys missing: nobody can sign in
     if (error) return fail(error.message);
     toast('If that email has an account, a reset link is on its way.');
   });
+}
+
+function showContinueAsScreen(savedEmail, next) {
+  const box = $('.ns-login-main > div');
+  const brand = box.querySelector('.ns-login-brand')?.outerHTML || '';
+  box.innerHTML = `${brand}<div class="ns-card" style="display:flex;flex-direction:column;gap:14px;text-align:center">
+      <div class="ns-h3" style="font-size:18px">Welcome back</div>
+      <div class="ns-muted" style="font-size:14px">Continue as <b>${esc(savedEmail)}</b>?</div>
+      <button type="button" id="continue-btn" class="ns-btn ns-btn-lg" style="height:50px;border-radius:10px;background:#1C9A6C;color:#FFFFFF;border:none;font-weight:700;font-size:15px;cursor:pointer;">Continue</button>
+      <button type="button" id="switch-acct" class="ns-btn-ghost" style="border:none;background:none;color:#1C9A6C;cursor:pointer;font-weight:700;padding:8px;">Use a different account</button>
+      <div class="ns-help">On a shared device, always sign out when you finish.</div></div>`;
+  
+  document.getElementById('continue-btn').onclick = async () => {
+    const creds = await AuthService.getCredentials();
+    if (creds) {
+      await performAutoLogin(creds.email, creds.password, next);
+    }
+  };
+  
+  document.getElementById('switch-acct').onclick = async () => {
+    await AuthService.clearCredentials();
+    location.replace('login.html');
+  };
+  
+  reveal();
+}
+
+async function performAutoLogin(email, password, next) {
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    console.error('Auto-login failed:', error);
+    location.replace('login.html');
+    return;
+  }
+  
+  markBrowserSession();
+  location.replace(next);
 }
 
 function setPassword(title, next) {

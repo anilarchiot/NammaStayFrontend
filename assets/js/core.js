@@ -4,6 +4,7 @@ import { PAGE_ROLES, NAV_KEY, ROUTE_BY_KEY, resolveRoute } from './routes.js';
 import { mountPageStepper } from './page-stepper.js';
 import { createDesktopOfflineFetch } from './offline-cache.js';
 import { subscriptionNotice } from './subscription-notice.js';
+import AuthService from './auth-service.js';
 const CFG = window.NAMMASTAY_CONFIG || {};
 /** DEMO only when opened on purpose (login.html?demo=1); LIVE = real Supabase; NOT_CONNECTED = keys missing. */
 const DEMO_ON = (() => {
@@ -481,7 +482,7 @@ function adminChrome(user, hasProperty) {
   if (nm) nm.textContent = user?.email || 'Admin'; if (sub) sub.textContent = 'TheNammaStay admin';
   if (av && av.children.length === 0) av.textContent = (user?.email || 'A')[0].toUpperCase();
   const so = $('.ns-sidebar .ns-signout');
-  if (so) { so.href = 'login.html'; so.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut().catch(() => {}); location.replace('login.html'); }); }
+  if (so) { so.href = 'login.html'; so.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut().catch(() => {}); await AuthService.clearCredentials().catch(() => {}); location.replace('login.html'); }); }
   window.nsMarkActiveNav?.();
 }
 /** Admin screens: their own login, their own menu, no property needed. */

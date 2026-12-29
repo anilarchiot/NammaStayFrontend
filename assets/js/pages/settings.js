@@ -3,6 +3,7 @@ import { hostExtras, isResort, isHomestay, ymd, W, GST_STATES, openPlatformInvoi
 import { mountGuideCard, mountMealPlansCard } from './homestay.js';   // homestays (033)
 import { mountResortSettings } from './resort.js';            // resorts (034)
 import { changeBranchAccess } from '../team-access.js';
+import AuthService from '../auth-service.js';
 
 const ROLE_PILL = { owner: 'navy', manager: 'green', front_desk: 'blue', accountant: 'amber' };
 const TABS = ['property', 'team', 'rooms', 'notifications', 'billing', 'account'];
@@ -160,6 +161,7 @@ page('settings', async (ctx) => {
       $('#signout-all')?.addEventListener('click', async () => {
         if (!await confirmDialog('Sign out on all devices', 'You’ll be signed out everywhere — this computer, your phone and any other device. Staff accounts are not affected.', { confirmLabel: 'Sign out everywhere' })) return;
         await sb.auth.signOut({ scope: 'global' }).catch(() => sb.auth.signOut());
+        await AuthService.clearCredentials().catch(() => {});
         location.replace('login.html');
       });
       $$('[data-role]').forEach((b) => b.onclick = () => memberDialog(byId[b.dataset.role]));
@@ -369,6 +371,7 @@ page('settings', async (ctx) => {
       $('#signout-all2').onclick = async () => {
         if (!await confirmDialog('Sign out on all devices', 'You’ll be signed out everywhere, including this device.', { confirmLabel: 'Sign out everywhere' })) return;
         await sb.auth.signOut({ scope: 'global' }).catch(() => sb.auth.signOut());
+        await AuthService.clearCredentials().catch(() => {});
         location.replace('login.html');
       };
     },
