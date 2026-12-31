@@ -104,6 +104,23 @@ begin
     values (p_property, p_email, p_name, p_role, auth.uid())
     returning * into v_invite_record;
     
+    -- Send invitation email via edge function
+    perform
+      net.http_post(
+        url := 'https://' || (select current_database() || '.supabase.co/functions/v1/send-invite'),
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'Authorization', 'Bearer ' || (select auth.uid()::text)
+        ),
+        body := jsonb_build_object(
+          'email', p_email,
+          'name', p_name,
+          'property_name', v_property.name,
+          'invite_token', v_invite_record.invite_token,
+          'invited_by_name', (select display_name from property_members where user_id = auth.uid() and property_id = p_property limit 1)
+        )
+      );
+    
     return jsonb_build_object(
       'success', true,
       'message', 'Invitation sent to ' || p_email,
