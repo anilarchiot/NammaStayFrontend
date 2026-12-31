@@ -1,21 +1,19 @@
 -- Team member invitations with token-based verification
 -- Allows property owners to invite team members directly from NammaStay
 
--- Create team_invites table to store pending invitations
 create table if not exists team_invites (
   id uuid primary key default gen_random_uuid(),
   property_id uuid not null references properties(id) on delete cascade,
   email text not null,
   name text,
-  role text not null default 'front_desk',
+  role public.member_role not null default 'front_desk'::public.member_role,
   invite_token text not null unique default encode(gen_random_bytes(32), 'hex'),
   invited_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '7 days',
   accepted_at timestamptz,
   accepted_by uuid references auth.users(id),
-  constraint valid_email check (email ~ '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$'),
-  constraint valid_role check (role in ('owner', 'manager', 'front_desk', 'accountant'))
+  constraint valid_email check (email ~ '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$')
 );
 
 -- Enable RLS on team_invites
@@ -88,9 +86,9 @@ begin
   if v_existing_user is not null then
     -- User exists: add directly to property_members
     insert into property_members (user_id, property_id, role, email)
-    values (v_existing_user, p_property, p_role, p_email)
+    values (v_existing_user, p_property, p_role::public.member_role, p_email)
     on conflict (user_id, property_id) do update
-      set role = p_role;
+      set role = p_role::public.member_role;
     
     return jsonb_build_object(
       'success', true,
@@ -147,9 +145,9 @@ begin
   
   -- Add user to property_members
   insert into property_members (user_id, property_id, role, email, display_name)
-  values (p_user_id, v_invite.property_id, v_invite.role, v_invite.email, v_invite.name)
+  values (p_user_id, v_invite.property_id, v_invite.role::public.member_role, v_invite.email, v_invite.name)
   on conflict (user_id, property_id) do update
-    set role = v_invite.role;
+    set role = v_invite.role::public.member_role;
   
   return jsonb_build_object(
     'success', true,
