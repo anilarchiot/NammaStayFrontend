@@ -22,7 +22,10 @@ const prototypeFiles = ['mobile-design.html', 'mobile-design.css', 'mobile-desig
 const prototypeOut = path.join(output, 'docs');
 fs.mkdirSync(prototypeOut, { recursive: true });
 for (const file of prototypeFiles) {
-  fs.copyFileSync(path.join(root, 'docs', file), path.join(prototypeOut, file));
+  const srcPath = path.join(root, 'docs', file);
+  if (fs.existsSync(srcPath)) {
+    fs.copyFileSync(srcPath, path.join(prototypeOut, file));
+  }
 }
 
 // Native app shell: the docs/mobile-design prototype (Owner & staff) rendered full screen.
@@ -33,7 +36,11 @@ for (const [from, to] of [
   [path.join(root, 'docs', 'mobile-design.css'), 'mobile-design.css'],
   [path.join(__dirname, 'shell', 'app-shell.css'), 'app-shell.css'],
   [path.join(__dirname, 'shell', 'native.js'), 'native.js']
-]) fs.copyFileSync(from, path.join(shellOut, to));
+]) {
+  if (fs.existsSync(from)) {
+    fs.copyFileSync(from, path.join(shellOut, to));
+  }
+}
 esbuild.buildSync({
   entryPoints: [path.join(__dirname, 'shell', 'local-notifications.js')],
   outfile: path.join(shellOut, 'local-notifications.js'),
@@ -46,8 +53,11 @@ esbuild.buildSync({
 const launcher = path.join(__dirname, 'android', 'app', 'src', 'main', 'res', 'mipmap-xxxhdpi', 'ic_launcher.png');
 if (fs.existsSync(launcher)) fs.copyFileSync(launcher, path.join(shellOut, 'app-icon.png'));
 // Icons and layout helpers only: everything before the prototype's sample data (APPS). No sample data ships in the app.
-const design = fs.readFileSync(path.join(root, 'docs', 'mobile-design-data.js'), 'utf8');
-fs.writeFileSync(path.join(shellOut, 'ui.js'), design.slice(0, design.indexOf('const APPS')));
+const designDataFile = path.join(root, 'docs', 'mobile-design-data.js');
+if (fs.existsSync(designDataFile)) {
+  const design = fs.readFileSync(designDataFile, 'utf8');
+  fs.writeFileSync(path.join(shellOut, 'ui.js'), design.slice(0, design.indexOf('const APPS')));
+}
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'app.html'));
 fs.copyFileSync(path.join(__dirname, 'shell', 'app.html'), path.join(output, 'index.html'));
 
