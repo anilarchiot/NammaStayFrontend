@@ -20,6 +20,7 @@ create table if not exists team_invites (
 alter table team_invites enable row level security;
 
 -- Policy: Only property owners can create/view/accept invitations for their properties
+drop policy if exists team_invites_owner_only on team_invites;
 create policy team_invites_owner_only on team_invites
   for select
   to authenticated
@@ -31,6 +32,7 @@ create policy team_invites_owner_only on team_invites
     )
   );
 
+drop policy if exists team_invites_insert_owner_only on team_invites;
 create policy team_invites_insert_owner_only on team_invites
   for insert
   to authenticated
@@ -44,6 +46,7 @@ create policy team_invites_insert_owner_only on team_invites
   );
 
 -- Policy: Anyone can read their own invitation by token (for signup flow)
+drop policy if exists team_invites_read_by_token on team_invites;
 create policy team_invites_read_by_token on team_invites
   for select
   using (true);  -- Restrict via function logic instead of RLS
