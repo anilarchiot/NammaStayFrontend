@@ -31,6 +31,7 @@ async function init() {
     biometricLoginBtn.style.display = 'flex';
   }
 
+  const next = safeNext(param('next'));
   // Check for auto-login with saved credentials
   const shouldAutoLogin = await AuthService.shouldAutoLogin();
   if (shouldAutoLogin && !DEMO) {
@@ -78,7 +79,6 @@ if (NOT_CONNECTED) {                       // keys missing: nobody can sign in
   const fail = (m) => { err.textContent = m; err.hidden = false; };
 
   const hash = window.NS_INITIAL_HASH || '';
-  const next = safeNext(param('next'));
 
   // Invite / password-reset links land here: ask for a new password
   sb.auth.onAuthStateChange((event) => {
