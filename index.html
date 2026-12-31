@@ -37,6 +37,17 @@
   .skip:focus{left:8px}
   :focus-visible{outline:3px solid var(--green);outline-offset:2px;border-radius:6px}
 
+  /* web loading screen */
+  .web-loading-screen{position:fixed;inset:0;background:var(--cream);display:flex;align-items:center;justify-content:center;z-index:9999;opacity:1;transition:opacity 0.3s ease-out}
+  .web-loading-screen.hidden{opacity:0;pointer-events:none}
+  .web-loading-content{text-align:center;max-width:300px}
+  .web-loading-logo{width:60px;height:60px;margin:0 auto 24px;border-radius:12px;overflow:hidden;background:transparent}
+  .web-loading-logo img{width:100%;height:100%;display:block}
+  .web-loading-text{font-size:16px;color:var(--ink);font-weight:600;margin-bottom:16px}
+  .web-loading-bar{height:3px;background:var(--line);margin:24px 0;border-radius:2px;overflow:hidden}
+  .web-loading-bar-fill{height:100%;background:var(--green);width:30%;animation:web-loading-animate 1.5s ease-in-out infinite}
+  @keyframes web-loading-animate{0%{width:5%}50%{width:70%}100%{width:95%}}
+
   /* buttons */
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 22px;border-radius:12px;font:800 15px 'Manrope',sans-serif;white-space:nowrap;cursor:pointer;border:0}
   .btn-primary{background:var(--green);color:#fff;box-shadow:0 8px 24px rgba(28,154,108,.28)}
@@ -333,6 +344,17 @@
 </style>
 </head>
 <body>
+<div id="web-loading-screen" class="web-loading-screen" role="status" aria-label="Loading TheNammaStay">
+  <div class="web-loading-content">
+    <div class="web-loading-logo" aria-hidden="true">
+      <img src="assets/img/logo.png?v=2" alt="" loading="lazy">
+    </div>
+    <div class="web-loading-text">Loading TheNammaStay...</div>
+    <div class="web-loading-bar" aria-hidden="true">
+      <div class="web-loading-bar-fill"></div>
+    </div>
+  </div>
+</div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="nav" id="nav">
@@ -363,6 +385,25 @@
     new MutationObserver(later).observe(row, { subtree: true, childList: true, characterData: true });
     fit();
   })();
+</script>
+<script>
+  // Hide loading screen when page is ready
+  function hideLoadingScreen() {
+    const loadingScreen = document.getElementById('web-loading-screen');
+    if (loadingScreen) {
+      loadingScreen.classList.add('hidden');
+    }
+  }
+  
+  // Hide loading screen once DOM is interactive
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideLoadingScreen);
+  } else {
+    hideLoadingScreen();
+  }
+  
+  // Also hide on window load for safety
+  window.addEventListener('load', hideLoadingScreen);
 </script>
 
 <main id="main">

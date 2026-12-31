@@ -144,15 +144,25 @@ page('settings', async (ctx) => {
       const byId = Object.fromEntries(members.map((m) => [m.user_id, m]));
       const memberDialog = (m) => modal({
         title: m ? `Edit ${m.display_name || m.email}` : 'Invite team member',
-        body: `${!m && DEMO ? '<div class="ns-demo-hint">Demo mode: the member is added to the sample team only — no email is sent.</div>' : ''}
-          ${!m && !DEMO ? '<div class="ns-help" style="font-size:12.5px;line-height:1.6">Step 1: invite them in Supabase → Authentication → Users → <b>Invite user</b> (they get an email to set a password).<br>Step 2: add them here with their role.</div>' : ''}
+        body: `${!m && DEMO ? '<div class="ns-demo-hint">Demo mode: the invitation is created for the sample team only — no email is sent.</div>' : ''}
           ${field('Name', `<input class="ns-input" name="name" value="${esc(m?.display_name || '')}">`)}
           ${field('Email', `<input class="ns-input" type="email" name="email" value="${esc(m?.email || '')}" ${m ? 'disabled' : ''}>`)}
           ${field('Role', `<select class="ns-input" name="role">${options(Object.entries(ROLE_LABEL), m?.role || 'front_desk')}</select>`)}`,
-        actions: [{ label: 'Cancel' }, { label: m ? 'Save' : 'Add member', kind: 'primary', onClick: async (el) => {
+        actions: [{ label: 'Cancel' }, { label: m ? 'Save' : 'Send invite', kind: 'primary', onClick: async (el) => {
           const v = (n) => el.querySelector(`[name=${n}]`).value.trim();
-          await rpc('add_member', { p_property: ctx.property_id, p_email: v('email'), p_role: v('role'), p_name: v('name') });
-          toast(m ? 'Saved.' : 'Member added.'); show('team');
+          try {
+            const result = await rpc('invite_member', { p_property: ctx.property_id, p_email: v('email'), p_role: v('role'), p_name: v('name') });
+            if (result?.type === 'direct_add') {
+              toast('Member added (they already have an account).');
+            } else if (result?.type === 'invite_sent') {
+              toast('Invitation sent to ' + v('email') + '. They can now sign up and join your team.');
+            } else {
+              toast(result?.message || (m ? 'Saved.' : 'Invitation sent.'));
+            }
+            show('team');
+          } catch (err) {
+            toast(err.message || 'Failed to send invitation', { error: true });
+          }
         } }],
       });
       $('#invite')?.addEventListener('click', () => memberDialog(null));
