@@ -27,8 +27,9 @@ create policy team_invites_owner_only on team_invites
   to authenticated
   using (
     property_id in (
-      select properties.id from properties
-      where properties.owner_id = auth.uid()
+      select p.id from properties p
+      join property_members pm on pm.property_id = p.id
+      where pm.user_id = auth.uid() and pm.role = 'owner'
     )
   );
 
@@ -37,8 +38,9 @@ create policy team_invites_insert_owner_only on team_invites
   to authenticated
   with check (
     property_id in (
-      select properties.id from properties
-      where properties.owner_id = auth.uid()
+      select p.id from properties p
+      join property_members pm on pm.property_id = p.id
+      where pm.user_id = auth.uid() and pm.role = 'owner'
     )
     and invited_by = auth.uid()
   );
@@ -62,8 +64,10 @@ declare
   v_invite_record team_invites;
 begin
   -- Verify property exists and caller is owner
-  select * into v_property from properties
-  where id = p_property and owner_id = auth.uid();
+  select p.* into v_property from properties p
+  join property_members pm on pm.property_id = p.id
+  where p.id = p_property and pm.user_id = auth.uid() and pm.role = 'owner'
+  limit 1;
   
   if not found then
     raise exception 'Property not found or you do not have permission';
@@ -82,9 +86,9 @@ begin
   where email = p_email;
   
   if v_existing_user is not null then
-    -- User exists: add directly to branch_access
-    insert into branch_access (user_id, property_id, role)
-    values (v_existing_user, p_property, p_role)
+    -- User exists: add directly to property_members
+    insert into property_members (user_id, property_id, role, email)
+    values (v_existing_user, p_property, p_role, p_email)
     on conflict (user_id, property_id) do update
       set role = p_role;
     
@@ -141,9 +145,9 @@ begin
   set accepted_at = now(), accepted_by = p_user_id
   where id = v_invite.id;
   
-  -- Add user to branch_access
-  insert into branch_access (user_id, property_id, role)
-  values (p_user_id, v_invite.property_id, v_invite.role)
+  -- Add user to property_members
+  insert into property_members (user_id, property_id, role, email, display_name)
+  values (p_user_id, v_invite.property_id, v_invite.role, v_invite.email, v_invite.name)
   on conflict (user_id, property_id) do update
     set role = v_invite.role;
   
@@ -197,15 +201,14 @@ create or replace function resend_invite(
 returns jsonb as $$
 declare
   v_invite record;
-  v_property record;
 begin
-  select * into v_invite from team_invites
-  where id = p_invite_id
-  and property_id in (
-    select properties.id from properties
-    where properties.owner_id = auth.uid()
-  )
-  and accepted_at is null;
+  select ti.* into v_invite from team_invites ti
+  join properties p on p.id = ti.property_id
+  join property_members pm on pm.property_id = p.id
+  where ti.id = p_invite_id
+  and pm.user_id = auth.uid()
+  and pm.role = 'owner'
+  and ti.accepted_at is null;
   
   if not found then
     raise exception 'Invitation not found or already accepted';
@@ -232,13 +235,14 @@ $$ language plpgsql security definer;
 create or replace function cancel_invite(p_invite_id uuid)
 returns jsonb as $$
 begin
-  delete from team_invites
-  where id = p_invite_id
-  and property_id in (
-    select properties.id from properties
-    where properties.owner_id = auth.uid()
-  )
-  and accepted_at is null;
+  delete from team_invites ti
+  using properties p
+  join property_members pm on pm.property_id = p.id
+  where ti.id = p_invite_id
+  and p.id = ti.property_id
+  and pm.user_id = auth.uid()
+  and pm.role = 'owner'
+  and ti.accepted_at is null;
   
   if not found then
     raise exception 'Invitation not found or already accepted';
