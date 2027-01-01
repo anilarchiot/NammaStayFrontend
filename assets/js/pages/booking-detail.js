@@ -8,13 +8,15 @@ import { mountBookingHomestay } from './homestay.js';        // add-on: homestay
 import { mountBookingResort } from './resort.js';          // add-on: resorts — package, extra beds, group, activities (034)
 
 let notificationService = null;
+let NotificationServiceClass = null;
 
 async function getNotificationService() {
   if (!notificationService) {
     const mod = await import('../notification-service.js');
+    NotificationServiceClass = mod.NotificationService;
     notificationService = mod.notificationService;
   }
-  return notificationService;
+  return { service: notificationService, Class: NotificationServiceClass };
 }
 
 const ACTIVITY = {
@@ -47,9 +49,9 @@ page(null, async (ctx) => {
   // Schedule notifications for check-in and checkout (1 hour before each)
   if (staff && b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'no_show') {
     try {
-      const notifyService = await getNotificationService();
-      if (notifyService) {
-        await notifyService.constructor.requestPermission();
+      const { service: notifyService, Class: NotifyClass } = await getNotificationService();
+      if (notifyService && NotifyClass) {
+        await NotifyClass.requestPermission();
         notifyService.scheduleNotifications({
           id: b.id,
           code: b.code,
@@ -194,7 +196,7 @@ page(null, async (ctx) => {
       await rpc('booking_action', { p_booking: b.id, p_action: act, p_force: false });
       if (act === 'check_out') {
         try {
-          const notifyService = await getNotificationService();
+          const { service: notifyService } = await getNotificationService();
           notifyService?.clearNotifications(b.id);
         } catch (notifyErr) {
           console.warn('Failed to clear notifications:', notifyErr);
@@ -207,7 +209,7 @@ page(null, async (ctx) => {
         if (await confirmDialog('Balance still due', err.message + ' Check out anyway?', { confirmLabel: 'Check out anyway', danger: true })) {
           await rpc('booking_action', { p_booking: b.id, p_action: act, p_force: true });
           try {
-            const notifyService = await getNotificationService();
+            const { service: notifyService } = await getNotificationService();
             notifyService?.clearNotifications(b.id);
           } catch (notifyErr) {
             console.warn('Failed to clear notifications:', notifyErr);
