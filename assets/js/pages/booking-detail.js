@@ -37,17 +37,25 @@ page(null, async (ctx) => {
 
   // Schedule notifications for check-in and checkout (1 hour before each)
   if (staff && b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'no_show') {
-    await notificationService.constructor.requestPermission();
-    notificationService.scheduleNotifications({
-      id: b.id,
-      code: b.code,
-      check_in_at: b.check_in_at,
-      check_out_at: b.check_out_at,
-    }, (notification) => {
-      toast(`🔔 ${notification.type === 'check-in' ? '✅ Check-in' : '🚪 Checkout'} reminder for booking ${b.code}`, {
-        error: notification.type === 'check-out',
-      });
-    });
+    try {
+      if (notificationService) {
+        await notificationService.constructor.requestPermission();
+        notificationService.scheduleNotifications({
+          id: b.id,
+          code: b.code,
+          check_in_at: b.check_in_at,
+          check_out_at: b.check_out_at,
+        }, (notification) => {
+          toast(`🔔 ${notification.type === 'check-in' ? '✅ Check-in' : '🚪 Checkout'} reminder for booking ${b.code}`, {
+            error: notification.type === 'check-out',
+          });
+        });
+      } else {
+        console.warn('notificationService not available yet');
+      }
+    } catch (notifyErr) {
+      console.warn('Failed to schedule notifications:', notifyErr);
+    }
   }
 
   document.title = `${b.code} · TheNammaStay`;
@@ -175,7 +183,11 @@ page(null, async (ctx) => {
     try {
       await rpc('booking_action', { p_booking: b.id, p_action: act, p_force: false });
       if (act === 'check_out') {
-        notificationService.clearNotifications(b.id);
+        try {
+          notificationService?.clearNotifications(b.id);
+        } catch (notifyErr) {
+          console.warn('Failed to clear notifications:', notifyErr);
+        }
       }
       toast(`${LABEL[act]} — done.`); location.reload();
     } catch (err) {
@@ -183,7 +195,11 @@ page(null, async (ctx) => {
       if (act === 'check_out' && /Balance/.test(err.message)) {
         if (await confirmDialog('Balance still due', err.message + ' Check out anyway?', { confirmLabel: 'Check out anyway', danger: true })) {
           await rpc('booking_action', { p_booking: b.id, p_action: act, p_force: true });
-          notificationService.clearNotifications(b.id);
+          try {
+            notificationService?.clearNotifications(b.id);
+          } catch (notifyErr) {
+            console.warn('Failed to clear notifications:', notifyErr);
+          }
           location.reload();
         }
       } else toast(err.message, { error: true });
