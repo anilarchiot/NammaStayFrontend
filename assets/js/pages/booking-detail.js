@@ -37,7 +37,7 @@ page(null, async (ctx) => {
 
   // Schedule notifications for check-in and checkout (1 hour before each)
   if (staff && b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'no_show') {
-    await NotificationService.requestPermission();
+    await notificationService.constructor.requestPermission();
     notificationService.scheduleNotifications({
       id: b.id,
       code: b.code,
