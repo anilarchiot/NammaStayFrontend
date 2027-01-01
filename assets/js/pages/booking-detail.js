@@ -6,6 +6,7 @@ import { hostExtras, isResort, isHomestay, unitName,
 import { mountBookingGuests } from './booking-guests.js';   // add-on: other guests in the booking (030)
 import { mountBookingHomestay } from './homestay.js';        // add-on: homestays — meal plan, house guide (033)
 import { mountBookingResort } from './resort.js';          // add-on: resorts — package, extra beds, group, activities (034)
+import { notificationService } from '../notification-service.js';
 
 const ACTIVITY = {
   created: () => 'Booking created',
@@ -33,6 +34,21 @@ page(null, async (ctx) => {
   const live = ['pending', 'confirmed', 'checked_in'].includes(b.status);
   const editable = staff && live;
   const selfLink = b.self_checkin_token ? `${SITE_URL}/self-check-in.html?t=${b.self_checkin_token}` : null;
+
+  // Schedule notifications for check-in and checkout (1 hour before each)
+  if (staff && b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'no_show') {
+    await NotificationService.requestPermission();
+    notificationService.scheduleNotifications({
+      id: b.id,
+      code: b.code,
+      check_in_at: b.check_in_at,
+      check_out_at: b.check_out_at,
+    }, (notification) => {
+      toast(`🔔 ${notification.type === 'check-in' ? '✅ Check-in' : '🚪 Checkout'} reminder for booking ${b.code}`, {
+        error: notification.type === 'check-out',
+      });
+    });
+  }
 
   document.title = `${b.code} · TheNammaStay`;
   const dlg = $('.ns-dialog');
@@ -121,7 +137,7 @@ page(null, async (ctx) => {
         ${editable ? '<button type="button" class="ns-btn-ghost" id="save">Save changes</button>' : ''}
         ${staff && b.status === 'pending' ? '<button type="button" class="ns-btn-ghost" data-act="confirm">Confirm booking</button>' : ''}
         ${staff && ['pending', 'confirmed'].includes(b.status) ? '<button type="button" class="ns-btn" data-act="check_in">Check in</button>' : ''}
-        ${staff && b.status === 'checked_in' ? '<button type="button" class="ns-btn" data-act="check_out">Check out</button>' : ''}
+        ${staff && ['checked_in', 'checked_out'].includes(b.status) ? '<button type="button" class="ns-btn" data-act="check_out">Check out</button>' : ''}
         ${!staff || !live ? '<a class="ns-btn-ghost" href="bookings.html">Close</a>' : ''}
       </div>
     </div>`;
@@ -158,12 +174,16 @@ page(null, async (ctx) => {
     btn.disabled = true;
     try {
       await rpc('booking_action', { p_booking: b.id, p_action: act, p_force: false });
+      if (act === 'check_out') {
+        notificationService.clearNotifications(b.id);
+      }
       toast(`${LABEL[act]} — done.`); location.reload();
     } catch (err) {
       btn.disabled = false;
       if (act === 'check_out' && /Balance/.test(err.message)) {
         if (await confirmDialog('Balance still due', err.message + ' Check out anyway?', { confirmLabel: 'Check out anyway', danger: true })) {
           await rpc('booking_action', { p_booking: b.id, p_action: act, p_force: true });
+          notificationService.clearNotifications(b.id);
           location.reload();
         }
       } else toast(err.message, { error: true });
