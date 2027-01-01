@@ -30,40 +30,46 @@ export class NotificationService {
   }
 
   /**
-   * Generate and play check-in notification sound (beep pattern)
-   * Frequency: 800Hz, Duration: 2 seconds, Pattern: 3 beeps
+   * Generate and play check-in notification sound (gentle bell-like chime)
+   * Frequency: 523Hz (C5 note), Duration: 1.5 seconds, Pattern: 2 gentle ascending chimes
    */
   async playCheckInSound() {
     try {
       await this.initAudioContext();
       const ctx = this.audioContext;
       const now = ctx.currentTime;
-      const beepDuration = 0.3;
-      const silenceDuration = 0.2;
 
-      // Create oscillator for beeping sound
-      const oscillator = ctx.createOscillator();
-      const gainNode = ctx.createGain();
-
-      oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      oscillator.frequency.value = 800; // Higher frequency for check-in
-      oscillator.type = 'sine';
-
-      // Create pattern: 3 beeps (800Hz)
-      gainNode.gain.setValueAtTime(0, now);
-      for (let i = 0; i < 3; i++) {
-        const startTime = now + (i * (beepDuration + silenceDuration));
-        gainNode.gain.setValueAtTime(0.8, startTime);
-        gainNode.gain.setValueAtTime(0.8, startTime + beepDuration - 0.05);
-        gainNode.gain.setValueAtTime(0, startTime + beepDuration);
-      }
-
-      oscillator.start(now);
-      oscillator.stop(now + 3 * (beepDuration + silenceDuration));
+      // First chime - lower note
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.frequency.value = 523; // C5 note
+      osc1.type = 'sine';
       
-      console.log('Check-in sound played successfully');
+      gain1.gain.setValueAtTime(0, now);
+      gain1.gain.linearRampToValueAtTime(0.3, now + 0.05);
+      gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+      
+      osc1.start(now);
+      osc1.stop(now + 0.6);
+
+      // Second chime - higher note (ascending pattern)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.frequency.value = 659; // E5 note
+      osc2.type = 'sine';
+      
+      gain2.gain.setValueAtTime(0, now + 0.7);
+      gain2.gain.linearRampToValueAtTime(0.3, now + 0.75);
+      gain2.gain.exponentialRampToValueAtTime(0.01, now + 1.35);
+      
+      osc2.start(now + 0.7);
+      osc2.stop(now + 1.35);
+      
+      console.log('Check-in sound (ascending chimes) played successfully');
     } catch (e) {
       console.error('Check-in sound playback error:', e);
       throw e;
@@ -71,50 +77,37 @@ export class NotificationService {
   }
 
   /**
-   * Generate and play checkout notification sound (alarm pattern)
-   * Frequency: 400Hz (lower than check-in), Duration: 2.5 seconds, Pattern: alternating double beeps
+   * Generate and play checkout notification sound (subtle descending tone)
+   * Frequency: 587Hz down to 440Hz, Duration: 1.5 seconds, Pattern: single descending slide
    */
   async playCheckOutSound() {
     try {
       await this.initAudioContext();
       const ctx = this.audioContext;
       const now = ctx.currentTime;
-      const beepDuration = 0.25;
-      const shortSilence = 0.1;
-      const longSilence = 0.3;
 
-      // Create oscillator for alarm sound
+      // Create oscillator for descending tone
       const oscillator = ctx.createOscillator();
       const gainNode = ctx.createGain();
 
       oscillator.connect(gainNode);
       gainNode.connect(ctx.destination);
 
-      oscillator.frequency.value = 400; // Lower frequency for checkout
-      oscillator.type = 'square'; // Square wave for alarm-like sound
+      oscillator.type = 'sine';
 
-      // Create pattern: double beeps with varying intervals
+      // Descending frequency sweep (D5 down to A4)
+      oscillator.frequency.setValueAtTime(587, now);
+      oscillator.frequency.exponentialRampToValueAtTime(440, now + 1.2);
+
+      // Volume envelope - subtle attack and release
       gainNode.gain.setValueAtTime(0, now);
-      let currentTime = now;
-
-      for (let i = 0; i < 4; i++) {
-        // First beep of pair
-        gainNode.gain.setValueAtTime(0.9, currentTime);
-        gainNode.gain.setValueAtTime(0.9, currentTime + beepDuration - 0.05);
-        gainNode.gain.setValueAtTime(0, currentTime + beepDuration);
-        currentTime += beepDuration + shortSilence;
-
-        // Second beep of pair
-        gainNode.gain.setValueAtTime(0.9, currentTime);
-        gainNode.gain.setValueAtTime(0.9, currentTime + beepDuration - 0.05);
-        gainNode.gain.setValueAtTime(0, currentTime + beepDuration);
-        currentTime += beepDuration + longSilence;
-      }
+      gainNode.gain.linearRampToValueAtTime(0.25, now + 0.08);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
 
       oscillator.start(now);
-      oscillator.stop(currentTime + 0.1);
+      oscillator.stop(now + 1.2);
       
-      console.log('Checkout sound played successfully');
+      console.log('Checkout sound (descending slide) played successfully');
     } catch (e) {
       console.error('Checkout sound playback error:', e);
       throw e;
